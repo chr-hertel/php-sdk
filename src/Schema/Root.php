@@ -21,7 +21,7 @@ use Mcp\Schema\Internal\Data;
  *
  * @final
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, pass directories or files through tool arguments, resource URIs or the server configuration instead
  */
 class Root implements \JsonSerializable
 {

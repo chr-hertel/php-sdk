@@ -24,6 +24,7 @@ trait ResourceTemplateBehavior
 {
     private function validate(): void
     {
+        // a scheme, a colon and at least one placeholder, e.g. file://{path}/contents.txt or config:{key}
         if (1 !== preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:.*{[^{}]+}.*/', $this->uriTemplate)) {
             throw new InvalidArgumentException(\sprintf('Invalid URI template : "%s" must be a valid URI template with at least one placeholder.', $this->uriTemplate));
         }

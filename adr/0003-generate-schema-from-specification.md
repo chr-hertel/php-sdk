@@ -26,8 +26,11 @@ One SDK serves several protocol revisions at once, and its public API must not c
 - *Data is generated, behavior is written by hand.* What the SDK adds to the data, e.g. named constructors and
   validation, is in the traits of `Mcp\Schema\Behavior`. JSON-RPC, the message factory, the elicitation
   schema builder, the extensions and other classes without a counterpart in the schema are written by hand.
-- *Names, order and exceptions are configuration.* `tools/schema/config.php` holds what the schema cannot tell. A new
-  definition or property usually needs no entry.
+- *Names and exceptions are configuration.* `tools/schema/config.php` holds what the schema cannot tell. A new
+  definition or property usually needs no entry. The descriptions come from the specification, and the configuration
+  can add to them.
+- *The order of parameters does not depend on the schema.* The schema files are sorted by name. The generator keeps the
+  order of constructor parameters and enum cases in `src/Schema/.json2php.json`, and adds new ones at the end.
 - *Generated code is committed.* The generator is a development dependency. CI fails if the classes are not up to date.
 - *Differences between revisions on the wire belong to the codecs* in `Mcp\Server` and `Mcp\Client`, not to the classes.
 

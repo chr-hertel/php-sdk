@@ -62,7 +62,7 @@ class ServerCapabilities implements \JsonSerializable
         /**
          * Present if the server supports sending log messages to the client.
          *
-         * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+         * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, log to stderr (stdio) or use OpenTelemetry instead
          */
         public readonly ?LoggingCapability $logging = null,
         /**

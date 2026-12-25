@@ -21,7 +21,7 @@ namespace Mcp\Schema\Enum;
  *
  * Since protocol revision 2025-11-25.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
  */
 enum ToolChoiceMode: string
 {

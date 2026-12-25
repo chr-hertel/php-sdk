@@ -32,7 +32,7 @@ use Mcp\Schema\JsonRpc\ResultInterface;
  *
  * @final
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
  */
 class CreateMessageResult implements ResultInterface
 {

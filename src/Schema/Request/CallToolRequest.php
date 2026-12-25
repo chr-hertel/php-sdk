@@ -32,6 +32,8 @@ final class CallToolRequest extends Request
         /**
          * Arguments to use for the tool call.
          *
+         * Nested JSON objects are \stdClass instances when they come from a client.
+         *
          * @var array<string, mixed>
          */
         public readonly array $arguments = [],

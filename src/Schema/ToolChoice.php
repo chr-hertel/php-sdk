@@ -23,7 +23,7 @@ use Mcp\Schema\Internal\Data;
  *
  * @final
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
  */
 class ToolChoice implements \JsonSerializable
 {
@@ -33,6 +33,8 @@ class ToolChoice implements \JsonSerializable
          * - `"auto"`: Model decides whether to use tools (default)
          * - `"required"`: Model MUST use at least one tool before completing
          * - `"none"`: Model MUST NOT use any tools.
+         *
+         * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
          */
         public readonly ToolChoiceMode $mode = ToolChoiceMode::Auto,
     ) {

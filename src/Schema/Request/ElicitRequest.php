@@ -20,6 +20,8 @@ use Mcp\Schema\JsonRpc\Request;
 /**
  * A request from the server to elicit additional information from the user via the client.
  *
+ * Use {@see self::forForm()} or {@see self::forUrl()} to create one.
+ *
  * Generated from the schema of the specification with `make schema`, do not edit it.
  *
  * Since protocol revision 2025-06-18.
@@ -36,6 +38,8 @@ final class ElicitRequest extends Request
         /**
          * A restricted subset of JSON Schema.
          * Only top-level properties are allowed, without nesting.
+         *
+         * Required in form mode.
          */
         public readonly ?ElicitationSchema $requestedSchema = null,
         /**
@@ -46,6 +50,8 @@ final class ElicitRequest extends Request
         public readonly ElicitationMode $mode = ElicitationMode::Form,
         /**
          * The URL that the user should navigate to.
+         *
+         * Required in url mode.
          *
          * Since protocol revision 2025-11-25.
          */

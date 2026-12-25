@@ -42,7 +42,7 @@
     "composer/semver": "^3.0",
     "deptrac/deptrac": "^3.0 || ^4.0",
     "firebase/php-jwt": "^6.10 || ^7.0",
-    "hertel/json-schema-to-php": "^0.1",
+    "hertel/json-schema-to-php": "^0.2",
     "laminas/laminas-httphandlerrunner": "^2.12",
     "nyholm/psr7": "^1.8",
     "nyholm/psr7-server": "^1.1",

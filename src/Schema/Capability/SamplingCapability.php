@@ -20,7 +20,7 @@ use Mcp\Schema\Internal\Data;
  *
  * @final
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
  */
 class SamplingCapability implements \JsonSerializable
 {
@@ -30,12 +30,16 @@ class SamplingCapability implements \JsonSerializable
          * If not declared, servers SHOULD only use `includeContext: "none"` (or omit it).
          *
          * Since protocol revision 2025-11-25.
+         *
+         * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
          */
         public readonly ?SamplingContextCapability $context = null,
         /**
          * Whether the client supports tool use via `tools` and `toolChoice` parameters.
          *
          * Since protocol revision 2025-11-25.
+         *
+         * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
          */
         public readonly ?SamplingToolsCapability $tools = null,
     ) {

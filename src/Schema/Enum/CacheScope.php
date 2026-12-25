@@ -23,12 +23,22 @@ namespace Mcp\Schema\Enum;
  *   authorization contexts (e.g., a different access token requires a
  *   different cache).
  *
+ * This is about security: a shared cache can serve a public result to other users. Everything that depends on who asks has
+ * to be private, which is the default of the SDK.
+ *
  * Generated from the schema of the specification with `make schema`, do not edit it.
  *
  * Since protocol revision 2026-07-28.
  */
 enum CacheScope: string
 {
+    /**
+     * The result is the same for everybody, any cache can share it.
+     */
     case Public = 'public';
+
+    /**
+     * Only to be used again within the same authorization context.
+     */
     case Private = 'private';
 }

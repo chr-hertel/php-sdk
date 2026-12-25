@@ -19,11 +19,14 @@ use Mcp\Schema\Internal\Data;
 /**
  * Describes a message issued to or received from an LLM API.
  *
+ * The rules for tool calls cover all messages of a request, so {@see \Mcp\Schema\Request\CreateMessageRequest::validateToolFlow()}
+ * checks them.
+ *
  * Generated from the schema of the specification with `make schema`, do not edit it.
  *
  * @final
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
  */
 class SamplingMessage implements \JsonSerializable
 {

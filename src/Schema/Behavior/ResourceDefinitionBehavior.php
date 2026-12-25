@@ -24,6 +24,7 @@ trait ResourceDefinitionBehavior
 {
     private function validate(): void
     {
+        // a scheme and a colon (RFC 3986), e.g. file://path, urn:isbn:123 or config:key
         if (1 !== preg_match('/^[a-zA-Z][a-zA-Z0-9+.-]*:[^\s]*$/', $this->uri)) {
             throw new InvalidArgumentException(\sprintf('Invalid resource URI: "%s" must be a valid URI with a scheme and optional path.', $this->uri));
         }

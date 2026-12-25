@@ -45,6 +45,8 @@ class ReadResourceResult implements ResultInterface
          * - If positive, the client SHOULD consider the result fresh for this many
          *   milliseconds after receiving the response.
          *
+         * With `null`, the {@see \Mcp\Server\Wire\CachePolicy} of the server decides.
+         *
          * Since protocol revision 2026-07-28.
          */
         public readonly ?int $ttlMs = null,
@@ -59,6 +61,9 @@ class ReadResourceResult implements ResultInterface
          *   same authorization context. Caches MUST NOT be shared across
          *   authorization contexts (e.g., a different access token requires a
          *   different cache).
+         *
+         * With `null`, the {@see \Mcp\Server\Wire\CachePolicy} of the server decides. Use `Private` if the content depends on
+         * who asks.
          *
          * Since protocol revision 2026-07-28.
          */

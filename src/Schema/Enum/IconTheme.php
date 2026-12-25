@@ -18,6 +18,8 @@ namespace Mcp\Schema\Enum;
  *
  * If not provided, the client should assume the icon can be used with any theme.
  *
+ * An icon without a theme is expected to work on any background.
+ *
  * Generated from the schema of the specification with `make schema`, do not edit it.
  *
  * Since protocol revision 2025-11-25.

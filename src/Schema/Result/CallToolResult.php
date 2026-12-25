@@ -40,6 +40,8 @@ class CallToolResult implements ResultInterface
      * This can be any JSON value (object, array, string, number, boolean, or null)
      * that conforms to the tool's outputSchema if one is defined.
      *
+     * `null` is a valid value. Use {@see StructuredContent::Absent} to leave it out.
+     *
      * Since protocol revision 2025-06-18.
      */
     public readonly mixed $structuredContent;

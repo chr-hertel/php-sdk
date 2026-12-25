@@ -24,234 +24,155 @@ use Mcp\Tools\Schema\JsonRpcTransformer;
 /*
  * How the schemas of the specification become the classes in src/Schema.
  *
- * New definitions and properties usually need no entry here. An entry gives a class a name, adds the behavior the SDK
- * has on top of the data, or keeps the order of constructor parameters: once released, only append to "order". An
- * optional parameter that comes before a required one is nullable, but has no default.
+ * New definitions and properties usually need no entry here. An entry gives a class a name, changes how a property is
+ * read, or adds a description, which follows the text of the specification.
+ *
+ * What the SDK has on top of the data is in the trait Mcp\Schema\Behavior\<class>Behavior, which needs no entry. Only
+ * traits that several classes share are listed here. The constructor calls the method validate() of a trait.
+ *
+ * The order of constructor parameters and enum cases is in src/Schema/.json2php.json. It stays when the specification
+ * changes its order, and new ones are added at the end.
  */
 
 $deprecated = 'since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28';
 // for values the other side gets wrong too often to insist on what the schema says
 $anything = new PropertyOptions(type: new MapType(new AnyType()));
-$tasks = new PropertyOptions(normalize: 'normalizeTasks', deprecated: 'since protocol revision 2026-07-28 (SEP-2663), use the extension "io.modelcontextprotocol/tasks" instead');
+$tasks = new PropertyOptions(normalize: 'normalizeTasks');
 $ttl = new PropertyOptions(hydrate: 'hydrateTtlMs');
 
 return new Config(
     namespace: 'Mcp\Schema',
     classes: [
         // --- Primitives
-        'Resource' => new ClassOptions(
-            name: 'ResourceDefinition',
-            order: ['uri', 'name', 'title', 'description', 'mimeType', 'annotations', 'size', 'icons', '_meta'],
-            traits: [Behavior\ResourceDefinitionBehavior::class],
-            validate: 'validate',
-        ),
-        'ResourceTemplate' => new ClassOptions(
-            order: ['uriTemplate', 'name', 'title', 'description', 'mimeType', 'annotations', '_meta', 'icons'],
-            traits: [Behavior\ResourceTemplateBehavior::class],
-            validate: 'validate',
-        ),
-        'Prompt' => new ClassOptions(order: ['name', 'title', 'description', 'arguments', 'icons', '_meta']),
-        'PromptArgument' => new ClassOptions(order: ['name', 'description', 'required', 'title']),
+        'Resource' => new ClassOptions(name: 'ResourceDefinition'),
         'Tool' => new ClassOptions(
-            order: ['name', 'title', 'inputSchema', 'description', 'annotations', 'icons', '_meta', 'outputSchema', 'execution'],
             properties: [
                 'inputSchema' => new PropertyOptions(normalize: 'normalizeInputSchema'),
                 'outputSchema' => new PropertyOptions(normalize: 'normalizeSchema'),
+                'execution' => new PropertyOptions(description: 'For example, whether the tool can be called as a task.'),
             ],
-            traits: [Behavior\ToolBehavior::class],
-            validate: 'validate',
         ),
-        'ToolAnnotations' => new ClassOptions(order: ['title', 'readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint']),
-        'ToolChoice' => new ClassOptions(properties: ['mode' => new PropertyOptions(default: 'auto')], deprecated: $deprecated),
-        'Root' => new ClassOptions(
-            order: ['uri', 'name', '_meta'],
-            traits: [Behavior\RootBehavior::class],
-            validate: 'validate',
-            deprecated: $deprecated,
-        ),
-        'Annotations' => new ClassOptions(
-            order: ['audience', 'priority', 'lastModified'],
-            traits: [Behavior\AnnotationsBehavior::class],
-            validate: 'validate',
-        ),
-        'Icon' => new ClassOptions(
-            order: ['src', 'mimeType', 'sizes', 'theme'],
-            traits: [Behavior\IconBehavior::class],
-            validate: 'validate',
-        ),
-        'Implementation' => new ClassOptions(order: ['name', 'version', 'description', 'icons', 'websiteUrl', 'title']),
-        'ModelHint' => new ClassOptions(deprecated: $deprecated),
-        'ModelPreferences' => new ClassOptions(
-            order: ['hints', 'costPriority', 'speedPriority', 'intelligencePriority'],
-            deprecated: $deprecated,
-        ),
+        'Implementation' => new ClassOptions(properties: ['title' => new PropertyOptions(description: 'Falls back to the name if it is missing.')]),
+        'PromptArgument' => new ClassOptions(properties: ['required' => new PropertyOptions(description: 'If it is missing, the argument is optional.')]),
+        'ToolChoice' => new ClassOptions(properties: ['mode' => new PropertyOptions(default: 'auto')]),
         'CompleteRequest.argument' => new ClassOptions(name: 'CompletionArgument'),
         'CompleteRequest.context' => new ClassOptions(name: 'CompletionContext'),
-        'CompleteResult.completion' => new ClassOptions(
-            name: 'Completion',
-            order: ['values', 'total', 'hasMore'],
-            traits: [Behavior\CompletionBehavior::class],
-            validate: 'validate',
-        ),
-        'SubscriptionFilter' => new ClassOptions(order: ['toolsListChanged', 'promptsListChanged', 'resourcesListChanged', 'resourceSubscriptions']),
+        'CompleteResult.completion' => new ClassOptions(name: 'Completion'),
 
         // --- Capabilities
         'ClientCapabilities' => new ClassOptions(
-            order: ['roots', 'sampling', 'elicitation', 'experimental', 'extensions', 'tasks'],
             properties: ['experimental' => $anything, 'tasks' => $tasks],
-            traits: [Behavior\ClientCapabilitiesBehavior::class, Behavior\TasksCapabilityBehavior::class],
+            traits: [Behavior\TasksCapabilityBehavior::class],
         ),
-        'ClientCapabilities.roots' => new ClassOptions(name: 'Capability\RootsCapability', deprecated: $deprecated),
-        'ClientCapabilities.sampling' => new ClassOptions(
-            name: 'Capability\SamplingCapability',
-            deprecated: $deprecated,
-        ),
-        'ClientCapabilities.sampling.context' => new ClassOptions(name: 'Capability\SamplingContextCapability', deprecated: $deprecated, closed: true),
-        'ClientCapabilities.sampling.tools' => new ClassOptions(name: 'Capability\SamplingToolsCapability', deprecated: $deprecated, closed: true),
-        'ClientCapabilities.elicitation' => new ClassOptions(
-            name: 'Capability\ElicitationCapability',
-            traits: [Behavior\ElicitationCapabilityBehavior::class],
-        ),
+        'ClientCapabilities.roots' => new ClassOptions(name: 'Capability\RootsCapability'),
+        'ClientCapabilities.sampling' => new ClassOptions(name: 'Capability\SamplingCapability'),
+        'ClientCapabilities.sampling.context' => new ClassOptions(name: 'Capability\SamplingContextCapability', closed: true),
+        'ClientCapabilities.sampling.tools' => new ClassOptions(name: 'Capability\SamplingToolsCapability', closed: true),
+        'ClientCapabilities.elicitation' => new ClassOptions(name: 'Capability\ElicitationCapability'),
         'ClientCapabilities.elicitation.form' => new ClassOptions(name: 'Capability\ElicitationFormCapability', closed: true),
         'ClientCapabilities.elicitation.url' => new ClassOptions(name: 'Capability\ElicitationUrlCapability', closed: true),
         'ServerCapabilities' => new ClassOptions(
-            order: ['tools', 'resources', 'prompts', 'logging', 'completions', 'experimental', 'extensions', 'tasks'],
             properties: [
-                'logging' => new PropertyOptions(deprecated: $deprecated),
                 'experimental' => $anything,
                 'tasks' => $tasks,
             ],
-            traits: [Behavior\ServerCapabilitiesBehavior::class, Behavior\TasksCapabilityBehavior::class],
+            traits: [Behavior\TasksCapabilityBehavior::class],
         ),
         'ServerCapabilities.tools' => new ClassOptions(name: 'Capability\ToolsCapability'),
-        'ServerCapabilities.resources' => new ClassOptions(name: 'Capability\ResourcesCapability', order: ['subscribe', 'listChanged']),
+        'ServerCapabilities.resources' => new ClassOptions(name: 'Capability\ResourcesCapability'),
         'ServerCapabilities.prompts' => new ClassOptions(name: 'Capability\PromptsCapability'),
-        'ServerCapabilities.logging' => new ClassOptions(name: 'Capability\LoggingCapability', deprecated: $deprecated, closed: true),
+        'ServerCapabilities.logging' => new ClassOptions(name: 'Capability\LoggingCapability', closed: true),
         'ServerCapabilities.completions' => new ClassOptions(name: 'Capability\CompletionsCapability', closed: true),
 
         // --- Content
-        'TextContent' => new ClassOptions(traits: [Behavior\TextContentBehavior::class]),
         'ImageContent' => new ClassOptions(traits: [Behavior\BinaryContentBehavior::class]),
         'AudioContent' => new ClassOptions(traits: [Behavior\BinaryContentBehavior::class]),
-        'EmbeddedResource' => new ClassOptions(name: 'Content\EmbeddedResource', traits: [Behavior\EmbeddedResourceBehavior::class]),
+        'EmbeddedResource' => new ClassOptions(name: 'Content\EmbeddedResource'),
         'ResourceLink' => new ClassOptions(
             name: 'Content\ResourceLink',
-            order: ['uri', 'name', 'title', 'description', 'mimeType', 'annotations', 'size', 'icons', '_meta'],
+            description: 'Unlike an embedded resource, it does not have the content. The client reads the resource separately.',
         ),
-        'ToolUseContent' => new ClassOptions(
-            order: ['id', 'name', 'input', '_meta'],
-            traits: [Behavior\ToolUseContentBehavior::class],
-            validate: 'validate',
-            deprecated: $deprecated,
-        ),
-        'ToolResultContent' => new ClassOptions(
-            order: ['toolUseId', 'content', 'structuredContent', 'isError', '_meta'],
-            properties: ['isError' => new PropertyOptions(default: false, omitDefault: true)],
-            deprecated: $deprecated,
-        ),
+        'ToolResultContent' => new ClassOptions(properties: ['isError' => new PropertyOptions(default: false, omitDefault: true)]),
         'ContentBlock' => new ClassOptions(internal: true),
         'SamplingMessageContentBlock' => new ClassOptions(internal: true),
-        'TextResourceContents' => new ClassOptions(order: ['uri', 'mimeType', 'text', '_meta'], interfaces: [ResourceContents::class]),
-        'BlobResourceContents' => new ClassOptions(
-            order: ['uri', 'mimeType', 'blob', '_meta'],
-            traits: [Behavior\BlobResourceContentsBehavior::class],
-            interfaces: [ResourceContents::class],
-        ),
-        'PromptMessage' => new ClassOptions(order: ['role', 'content']),
+        'TextResourceContents' => new ClassOptions(interfaces: [ResourceContents::class]),
+        'BlobResourceContents' => new ClassOptions(interfaces: [ResourceContents::class]),
         'SamplingMessage' => new ClassOptions(
-            order: ['role', 'content', '_meta'],
-            traits: [Behavior\SamplingContentBehavior::class],
-            validate: 'validate',
-            deprecated: $deprecated,
-        ),
+            description: "The rules for tool calls cover all messages of a request, so {@see \Mcp\Schema\Request\CreateMessageRequest::validateToolFlow()}\nchecks them.",
+            traits: [Behavior\SamplingContentBehavior::class]),
 
         // --- Enums
         'Role' => new ClassOptions(name: 'Enum\Role'),
-        'LoggingLevel' => new ClassOptions(
-            name: 'Enum\LoggingLevel',
-            order: ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'],
-            traits: [Behavior\LoggingLevelBehavior::class],
-            deprecated: $deprecated,
+        'LoggingLevel' => new ClassOptions(name: 'Enum\LoggingLevel'),
+        'Icon.theme' => new ClassOptions(name: 'Enum\IconTheme', description: 'An icon without a theme is expected to work on any background.'),
+        'ElicitRequest.mode' => new ClassOptions(
+            name: 'Enum\ElicitationMode',
+            description: 'How the client collects the information an elicitation asks for.',
+            properties: [
+                'form' => new PropertyOptions(description: 'The client shows a form built from the requested schema, and returns the values.'),
+                'url' => new PropertyOptions(description: "The client sends the user to a URL. The result has no content, only whether the user accepted, declined or\ncancelled."),
+            ],
         ),
-        'Icon.theme' => new ClassOptions(name: 'Enum\IconTheme'),
-        'ElicitRequest.mode' => new ClassOptions(name: 'Enum\ElicitationMode', order: ['form', 'url']),
-        'ElicitResult.action' => new ClassOptions(name: 'Enum\ElicitAction', order: ['accept', 'decline', 'cancel']),
-        'CreateMessageRequest.includeContext' => new ClassOptions(name: 'Enum\SamplingContext', order: ['none', 'thisServer', 'allServers'], deprecated: $deprecated),
-        'ToolChoice.mode' => new ClassOptions(name: 'Enum\ToolChoiceMode', order: ['auto', 'required', 'none'], deprecated: $deprecated),
+        'ElicitResult.action' => new ClassOptions(name: 'Enum\ElicitAction'),
+        'CreateMessageRequest.includeContext' => new ClassOptions(name: 'Enum\SamplingContext'),
+        'ToolChoice.mode' => new ClassOptions(name: 'Enum\ToolChoiceMode'),
         'ToolExecution.taskSupport' => new ClassOptions(name: 'Enum\TaskSupport'),
-        '*.cacheScope' => new ClassOptions(name: 'Enum\CacheScope', order: ['public', 'private']),
+        '*.cacheScope' => new ClassOptions(
+            name: 'Enum\CacheScope',
+            description: "This is about security: a shared cache can serve a public result to other users. Everything that depends on who asks has\nto be private, which is the default of the SDK.",
+            properties: [
+                'public' => new PropertyOptions(description: 'The result is the same for everybody, any cache can share it.'),
+                'private' => new PropertyOptions(description: 'Only to be used again within the same authorization context.'),
+            ],
+        ),
 
         // --- Requests
-        'InitializeRequest' => new ClassOptions(order: ['protocolVersion', 'capabilities', 'clientInfo']),
-        'CallToolRequest' => new ClassOptions(
-            order: ['name', 'arguments'],
-            properties: ['arguments' => new PropertyOptions(default: [], hydrate: 'hydrateArguments')],
-            traits: [Behavior\CallToolRequestBehavior::class],
-        ),
+        'CallToolRequest' => new ClassOptions(properties: ['arguments' => new PropertyOptions(default: [], hydrate: 'hydrateArguments', description: 'Nested JSON objects are \stdClass instances when they come from a client.')]),
         'GetPromptRequest' => new ClassOptions(
-            order: ['name', 'arguments'],
             // strings by the schema, but clients send other values as well
             properties: ['arguments' => $anything],
         ),
-        'CompleteRequest' => new ClassOptions(order: ['ref', 'argument', 'context']),
-        'CreateMessageRequest' => new ClassOptions(
-            order: ['messages', 'maxTokens', 'modelPreferences', 'systemPrompt', 'includeContext', 'temperature', 'stopSequences', 'metadata', 'tools', 'toolChoice'],
-            traits: [Behavior\CreateMessageRequestBehavior::class],
-            deprecated: $deprecated,
-        ),
         'ElicitRequest' => new ClassOptions(
-            order: ['message', 'requestedSchema', 'mode', 'url', 'elicitationId'],
+            description: 'Use {@see self::forForm()} or {@see self::forUrl()} to create one.',
             // a client that knows no other mode than "form" does not know the property either
-            properties: ['mode' => new PropertyOptions(default: 'form', omitDefault: true)],
-            traits: [Behavior\ElicitRequestBehavior::class],
-            validate: 'validate',
+            properties: [
+                'mode' => new PropertyOptions(default: 'form', omitDefault: true),
+                'requestedSchema' => new PropertyOptions(description: 'Required in form mode.'),
+                'url' => new PropertyOptions(description: 'Required in url mode.'),
+            ],
         ),
-        'ListRootsRequest' => new ClassOptions(deprecated: $deprecated),
-        'SetLevelRequest' => new ClassOptions(deprecated: $deprecated),
 
         // --- Notifications
         'CancelledNotification' => new ClassOptions(
-            order: ['requestId', 'reason'],
             // 2025-11-25 made it optional for tasks only, which the SDK doesn't cancel this way
             properties: ['requestId' => new PropertyOptions(required: true)],
         ),
-        'LoggingMessageNotification' => new ClassOptions(order: ['level', 'data', 'logger'], deprecated: $deprecated),
-        'ProgressNotification' => new ClassOptions(order: ['progressToken', 'progress', 'total', 'message']),
-        'RootsListChangedNotification' => new ClassOptions(deprecated: $deprecated),
 
         // --- Results
-        'InitializeResult' => new ClassOptions(order: ['protocolVersion', 'capabilities', 'serverInfo', 'instructions', '_meta']),
         'DiscoverResult' => new ClassOptions(
-            order: ['supportedVersions', 'capabilities', 'instructions', 'ttlMs', 'cacheScope', '_meta'],
+            description: 'It lists all versions the server supports and does not negotiate one. The client picks a version for each request.',
             // the server fills them in when it encodes a result, like it does for the other results
             properties: ['ttlMs' => new PropertyOptions(required: false, hydrate: 'hydrateTtlMs'), 'cacheScope' => new PropertyOptions(required: false)],
-            traits: [Behavior\DiscoverResultBehavior::class],
-            validate: 'validate',
         ),
-        'ListToolsResult' => new ClassOptions(order: ['tools', 'nextCursor', 'ttlMs', 'cacheScope', '_meta'], properties: ['ttlMs' => $ttl], traits: [Behavior\CacheableResultBehavior::class], validate: 'validate'),
-        'ListPromptsResult' => new ClassOptions(order: ['prompts', 'nextCursor', 'ttlMs', 'cacheScope', '_meta'], properties: ['ttlMs' => $ttl], traits: [Behavior\CacheableResultBehavior::class], validate: 'validate'),
-        'ListResourcesResult' => new ClassOptions(order: ['resources', 'nextCursor', 'ttlMs', 'cacheScope', '_meta'], properties: ['ttlMs' => $ttl], traits: [Behavior\CacheableResultBehavior::class], validate: 'validate'),
-        'ListResourceTemplatesResult' => new ClassOptions(order: ['resourceTemplates', 'nextCursor', 'ttlMs', 'cacheScope', '_meta'], properties: ['ttlMs' => $ttl], traits: [Behavior\CacheableResultBehavior::class], validate: 'validate'),
-        'ReadResourceResult' => new ClassOptions(order: ['contents', 'ttlMs', 'cacheScope', '_meta'], properties: ['ttlMs' => $ttl], traits: [Behavior\CacheableResultBehavior::class], validate: 'validate'),
-        'CallToolResult' => new ClassOptions(
-            order: ['content', 'isError', 'structuredContent', '_meta'],
-            properties: ['isError' => new PropertyOptions(default: false)],
-            traits: [Behavior\CallToolResultBehavior::class],
+        'ListToolsResult' => new ClassOptions(properties: ['ttlMs' => $ttl], traits: [Behavior\CacheableResultBehavior::class]),
+        'ListPromptsResult' => new ClassOptions(properties: ['ttlMs' => $ttl], traits: [Behavior\CacheableResultBehavior::class]),
+        'ListResourcesResult' => new ClassOptions(properties: ['ttlMs' => $ttl], traits: [Behavior\CacheableResultBehavior::class]),
+        'ListResourceTemplatesResult' => new ClassOptions(properties: ['ttlMs' => $ttl], traits: [Behavior\CacheableResultBehavior::class]),
+        'ReadResourceResult' => new ClassOptions(
+            properties: [
+                'ttlMs' => new PropertyOptions(hydrate: 'hydrateTtlMs', description: "With `null`, the {@see \Mcp\Server\Wire\CachePolicy} of the server decides."),
+                'cacheScope' => new PropertyOptions(description: "With `null`, the {@see \Mcp\Server\Wire\CachePolicy} of the server decides. Use `Private` if the content depends on\nwho asks."),
+            ],
+            traits: [Behavior\CacheableResultBehavior::class],
         ),
-        'GetPromptResult' => new ClassOptions(order: ['messages', 'description', '_meta']),
-        'CreateMessageResult' => new ClassOptions(
-            order: ['role', 'content', 'model', 'stopReason', '_meta'],
-            traits: [Behavior\CreateMessageResultBehavior::class],
-            validate: 'validate',
-            deprecated: $deprecated,
-        ),
+        'CallToolResult' => new ClassOptions(properties: [
+            'isError' => new PropertyOptions(default: false),
+            'structuredContent' => new PropertyOptions(description: '`null` is a valid value. Use {@see StructuredContent::Absent} to leave it out.'),
+        ]),
         'ElicitResult' => new ClassOptions(
-            order: ['action', 'content', '_meta'],
             // the schema has numbers as integers only, and handlers know what they asked for
             properties: ['content' => $anything],
-            traits: [Behavior\ElicitResultBehavior::class],
         ),
-        'ListRootsResult' => new ClassOptions(order: ['roots', '_meta'], deprecated: $deprecated),
     ],
     namespaces: [
         '*Request' => 'Request',
@@ -287,6 +208,15 @@ return new Config(
         'ElicitRequest.requestedSchema' => ElicitationSchema::class,
     ],
     final: ['*Request'],
+    deprecated: [
+        $deprecated.', use the API of an LLM provider directly instead' => [
+            'SamplingMessage', 'CreateMessage*', 'CreateMessageRequest.includeContext', 'ModelHint', 'ModelPreferences', 'ToolChoice',
+            'ToolChoice.mode', 'ToolUseContent', 'ToolResultContent', 'ClientCapabilities.sampling', 'ClientCapabilities.sampling.*',
+        ],
+        $deprecated.', pass directories or files through tool arguments, resource URIs or the server configuration instead' => ['Root', 'ListRoots*', 'RootsListChangedNotification', 'ClientCapabilities.roots'],
+        $deprecated.', log to stderr (stdio) or use OpenTelemetry instead' => ['LoggingLevel', 'LoggingMessageNotification', 'SetLevelRequest', 'ServerCapabilities.logging'],
+        'since protocol revision 2026-07-28 (SEP-2663), use the extension "io.modelcontextprotocol/tasks" instead' => ['*Capabilities.tasks'],
+    ],
     nonEmpty: [
         'Implementation.name', 'Tool.name', 'Prompt.name', 'PromptArgument.name', 'Resource.name', 'Resource.uri', 'ResourceTemplate.name',
         'ResourceTemplate.uriTemplate', 'ResourceLink.name', 'ResourceLink.uri', 'Root.uri', 'Icon.src',

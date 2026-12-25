@@ -20,6 +20,8 @@ use Mcp\Schema\Internal\Data;
  *
  * Note: resource links returned by tools are not guaranteed to appear in the results of `resources/list` requests.
  *
+ * Unlike an embedded resource, it does not have the content. The client reads the resource separately.
+ *
  * Generated from the schema of the specification with `make schema`, do not edit it.
  *
  * Since protocol revision 2025-06-18.

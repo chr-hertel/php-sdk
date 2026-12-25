@@ -71,6 +71,8 @@ class Implementation implements \JsonSerializable
          * where `annotations.title` should be given precedence over using `name`,
          * if present).
          *
+         * Falls back to the name if it is missing.
+         *
          * Since protocol revision 2025-06-18.
          */
         public readonly ?string $title = null,

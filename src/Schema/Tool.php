@@ -123,6 +123,8 @@ class Tool implements \JsonSerializable
         /**
          * Execution-related properties for this tool.
          *
+         * For example, whether the tool can be called as a task.
+         *
          * Only part of protocol revision 2025-11-25.
          */
         public readonly ?ToolExecution $execution = null,

@@ -21,7 +21,7 @@ namespace Mcp\Schema\Enum;
  *
  * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
  */
 enum SamplingContext: string
 {

@@ -20,6 +20,8 @@ use Mcp\Schema\ServerCapabilities;
 /**
  * The result returned by the server for a `server/discover` request.
  *
+ * It lists all versions the server supports and does not negotiate one. The client picks a version for each request.
+ *
  * Generated from the schema of the specification with `make schema`, do not edit it.
  *
  * Since protocol revision 2026-07-28.

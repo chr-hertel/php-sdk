@@ -33,6 +33,8 @@ class PromptArgument implements \JsonSerializable
         public readonly ?string $description = null,
         /**
          * Whether this argument must be provided.
+         *
+         * If it is missing, the argument is optional.
          */
         public readonly ?bool $required = null,
         /**

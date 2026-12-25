@@ -25,7 +25,7 @@ use Mcp\Schema\ToolChoice;
  *
  * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
  */
 final class CreateMessageRequest extends Request
 {
@@ -57,6 +57,8 @@ final class CreateMessageRequest extends Request
          * Default is `"none"`. The values `"thisServer"` and `"allServers"` are deprecated (SEP-2596): servers SHOULD
          * omit this field or use `"none"`, and SHOULD only use the deprecated values if the client declares
          * `ClientCapabilities.sampling.context`.
+         *
+         * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
          */
         public readonly ?SamplingContext $includeContext = null,
         public readonly ?float $temperature = null,

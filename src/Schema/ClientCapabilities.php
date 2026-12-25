@@ -47,10 +47,14 @@ class ClientCapabilities implements \JsonSerializable
     public function __construct(
         /**
          * Present if the client supports listing roots.
+         *
+         * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, pass directories or files through tool arguments, resource URIs or the server configuration instead
          */
         public readonly ?RootsCapability $roots = null,
         /**
          * Present if the client supports sampling from an LLM.
+         *
+         * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, use the API of an LLM provider directly instead
          */
         public readonly ?SamplingCapability $sampling = null,
         /**

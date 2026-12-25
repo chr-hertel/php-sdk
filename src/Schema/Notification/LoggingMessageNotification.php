@@ -22,7 +22,7 @@ use Mcp\Schema\JsonRpc\Notification;
  *
  * @final
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, log to stderr (stdio) or use OpenTelemetry instead
  */
 class LoggingMessageNotification extends Notification
 {
