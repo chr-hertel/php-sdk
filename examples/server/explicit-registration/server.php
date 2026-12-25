@@ -14,6 +14,9 @@ require_once dirname(__DIR__).'/bootstrap.php';
 chdir(__DIR__);
 
 use Mcp\Example\Server\ExplicitRegistration\SimpleHandlers;
+use Mcp\Schema\Capability\PromptsCapability;
+use Mcp\Schema\Capability\ResourcesCapability;
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\ServerCapabilities;
 use Mcp\Server\Server;
 
@@ -28,15 +31,9 @@ $server = Server::builder()
     ->addPrompt([SimpleHandlers::class, 'greetingPrompt'], 'personalized_greeting')
     ->addResourceTemplate([SimpleHandlers::class, 'getItemDetails'], 'item://{itemId}/details', 'get_item_details', mimeType: 'application/json')
     ->setCapabilities(new ServerCapabilities(
-        tools: true,
-        toolsListChanged: false,
-        resources: true,
-        resourcesSubscribe: false,
-        resourcesListChanged: false,
-        prompts: true,
-        promptsListChanged: false,
-        logging: false,
-        completions: false,
+        tools: new ToolsCapability(),
+        resources: new ResourcesCapability(),
+        prompts: new PromptsCapability(),
     ))
     ->build();
 

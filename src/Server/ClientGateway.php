@@ -12,7 +12,6 @@
 namespace Mcp\Server;
 
 use Mcp\Schema\Content\AudioContent;
-use Mcp\Schema\Content\Content;
 use Mcp\Schema\Content\ImageContent;
 use Mcp\Schema\Content\SamplingMessage;
 use Mcp\Schema\Content\TextContent;
@@ -28,10 +27,10 @@ use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\ModelPreferences;
 use Mcp\Schema\Notification\LoggingMessageNotification;
 use Mcp\Schema\Notification\ProgressNotification;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
+use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Request\ListRootsRequest;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\Result\CreateMessageResult;
 use Mcp\Schema\Result\ElicitResult;
 use Mcp\Schema\Result\ListRootsResult;
 use Mcp\Schema\Tool;
@@ -73,9 +72,9 @@ use Mcp\Server\Suspension\RequestSuspension;
  *     systemPrompt?: string,
  *     temperature?: float,
  *     includeContext?: SamplingContext,
- *     stopSequences?: string[],
+ *     stopSequences?: list<string>,
  *     metadata?: array<string, mixed>,
- *     tools?: Tool[],
+ *     tools?: list<Tool>,
  *     toolChoice?: ToolChoice,
  * }
  *
@@ -159,15 +158,15 @@ class ClientGateway
     /**
      * Convenience method for LLM sampling requests.
      *
-     * @param SamplingMessage[]|TextContent|AudioContent|ImageContent|string $message   The message for the LLM
-     * @param int                                                            $maxTokens Maximum tokens to generate
-     * @param int                                                            $timeout   The timeout in seconds
-     * @param SampleOptions                                                  $options   Additional sampling options (temperature, etc.)
-     *                                                                                  Context values other than `none` require the client's
-     *                                                                                  sampling.context capability; tools and toolChoice require
-     *                                                                                  the client's sampling.tools capability.
+     * @param list<SamplingMessage>|TextContent|AudioContent|ImageContent|string $message   The message for the LLM
+     * @param int                                                                $maxTokens Maximum tokens to generate
+     * @param int                                                                $timeout   The timeout in seconds
+     * @param SampleOptions                                                      $options   Additional sampling options (temperature, etc.)
+     *                                                                                      Context values other than `none` require the client's
+     *                                                                                      sampling.context capability; tools and toolChoice require
+     *                                                                                      the client's sampling.tools capability.
      *
-     * @return CreateSamplingMessageResult The sampling response
+     * @return CreateMessageResult The sampling response
      *
      * @throws ClientException          if the client request results in an error message
      * @throws SessionRequiredException if the server runs without sessions
@@ -175,7 +174,7 @@ class ClientGateway
      * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
      *             Integrate with an LLM provider's API directly instead.
      */
-    public function sample(array|Content|string $message, int $maxTokens = 1000, int $timeout = 120, array $options = []): CreateSamplingMessageResult
+    public function sample(array|TextContent|ImageContent|AudioContent|string $message, int $maxTokens = 1000, int $timeout = 120, array $options = []): CreateMessageResult
     {
         trigger_deprecation('mcp/sdk', '0.8', 'MCP sampling is deprecated since protocol revision 2026-07-28 (SEP-2577); integrate with an LLM provider\'s API directly instead.');
 
@@ -192,10 +191,10 @@ class ClientGateway
             ? [new SamplingMessage(Role::User, $message)]
             : $message;
 
-        $request = new CreateSamplingMessageRequest(
+        $request = new CreateMessageRequest(
             messages: $messages,
             maxTokens: $maxTokens,
-            preferences: $preferences,
+            modelPreferences: $preferences,
             systemPrompt: $options['systemPrompt'] ?? null,
             includeContext: $options['includeContext'] ?? null,
             temperature: $options['temperature'] ?? null,
@@ -214,7 +213,7 @@ class ClientGateway
             throw new ClientException($response);
         }
 
-        return CreateSamplingMessageResult::fromArray($response->result);
+        return CreateMessageResult::fromArray($response->result);
     }
 
     /**
@@ -446,7 +445,7 @@ class ClientGateway
             throw new ClientException($response);
         }
 
-        return ElicitResult::fromArray($response->result, $request->mode);
+        return ElicitResult::fromAnswer($response->result, $request->mode);
     }
 
     /**

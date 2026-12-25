@@ -78,7 +78,7 @@ final class ElicitResultTest extends TestCase
     public function testFromArrayWithMissingAction(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Missing or invalid "action"');
+        $this->expectExceptionMessage('Missing "action"');
 
         ElicitResult::fromArray([]);
     }
@@ -86,7 +86,7 @@ final class ElicitResultTest extends TestCase
     public function testFromArrayWithInvalidAction(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid "action" value "invalid"');
+        $this->expectExceptionMessage('Invalid "action" in ElicitResult data; expected one of "accept", "decline", "cancel"');
 
         ElicitResult::fromArray(['action' => 'invalid']);
     }
@@ -96,12 +96,12 @@ final class ElicitResultTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Content must be provided when action is "accept"');
 
-        ElicitResult::fromArray(['action' => 'accept']);
+        ElicitResult::fromAnswer(['action' => 'accept'], ElicitationMode::Form);
     }
 
     public function testFromArrayWithUrlModeAllowsContentlessAccept(): void
     {
-        $result = ElicitResult::fromArray(['action' => 'accept'], ElicitationMode::Url);
+        $result = ElicitResult::fromAnswer(['action' => 'accept'], ElicitationMode::Url);
 
         $this->assertSame(ElicitAction::Accept, $result->action);
         $this->assertNull($result->content);
@@ -113,7 +113,7 @@ final class ElicitResultTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Content must be provided when action is "accept"');
 
-        ElicitResult::fromArray(['action' => 'accept'], ElicitationMode::Form);
+        ElicitResult::fromAnswer(['action' => 'accept'], ElicitationMode::Form);
     }
 
     public function testIsAccepted(): void
@@ -182,7 +182,7 @@ final class ElicitResultTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Content must not be provided for a url-mode elicitation result.');
 
-        ElicitResult::fromArray(
+        ElicitResult::fromAnswer(
             ['action' => 'accept', 'content' => ['name' => 'Ada']],
             ElicitationMode::Url,
         );

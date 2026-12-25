@@ -34,6 +34,7 @@ use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Notification;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\MessageFactory;
 use Mcp\Schema\Notification\CancelledNotification;
 use Mcp\Schema\Notification\InitializedNotification;
@@ -100,8 +101,8 @@ class Protocol
     private ?string $progressToken = null;
 
     /**
-     * @param RequestHandlerInterface<mixed>[] $requestHandlers
-     * @param NotificationHandlerInterface[]   $notificationHandlers
+     * @param RequestHandlerInterface<ResultInterface>[] $requestHandlers
+     * @param NotificationHandlerInterface[]             $notificationHandlers
      */
     public function __construct(
         private readonly array $requestHandlers = [],
@@ -430,14 +431,11 @@ class Protocol
             // A counter-offer this SDK cannot speak leaves nothing to fall back to,
             // so the handshake fails rather than continuing on a revision neither
             // side agrees on.
-            $negotiated = $initResult->protocolVersion;
+            $negotiated = ProtocolVersion::tryFrom($initResult->protocolVersion);
             if (null === $negotiated || $negotiated->isModern()) {
-                // fromArray() above already rejected a missing or non-string revision.
-                $counterOffer = (string) $response->result['protocolVersion'];
-
                 return Error::forInvalidParams(\sprintf(
                     'Server responded with unsupported protocol version "%s". Supported versions: %s.',
-                    $counterOffer,
+                    $initResult->protocolVersion,
                     implode(', ', array_map(
                         static fn (ProtocolVersion $v): string => $v->value,
                         ProtocolVersion::handshakeVersions(),
@@ -488,7 +486,11 @@ class Protocol
         }
 
         if (\is_array($result['capabilities'] ?? null)) {
-            $this->state->setServerCapabilities(ServerCapabilities::fromArray($result['capabilities']));
+            try {
+                $this->state->setServerCapabilities(ServerCapabilities::fromArray($result['capabilities']));
+            } catch (\Throwable $e) {
+                $this->logger->debug('Ignoring unreadable capabilities from "server/discover".', ['exception' => $e]);
+            }
         }
     }
 
@@ -912,7 +914,8 @@ class Protocol
         foreach ($this->requestHandlers as $handler) {
             if ($handler->supports($request)) {
                 try {
-                    $response = $handler->handle($request);
+                    $result = $handler->handle($request);
+                    $response = $result instanceof Error ? $result->withId($request->getId()) : new Response($request->getId(), $result);
                 } catch (\Throwable $e) {
                     $this->logger->error('Unexpected error while handling request', [
                         'method' => $method,

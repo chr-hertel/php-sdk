@@ -13,7 +13,7 @@ namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Server\Session\SessionInterface;
 
 /**
@@ -21,7 +21,7 @@ use Mcp\Server\Session\SessionInterface;
  * declaring a concrete result type satisfies a collection of handlers typed by
  * the interface every result implements.
  *
- * @template-covariant TResult
+ * @template-covariant TResult of ResultInterface
  *
  * @author Kyrian Obikwelu <koshnawaza@gmail.com>
  */
@@ -30,7 +30,7 @@ interface RequestHandlerInterface
     public function supports(Request $request): bool;
 
     /**
-     * @return Response<TResult>|Error
+     * @return TResult|Error the SDK adds the id of the request to it
      */
-    public function handle(Request $request, SessionInterface $session): Response|Error;
+    public function handle(Request $request, SessionInterface $session): ResultInterface|Error;
 }

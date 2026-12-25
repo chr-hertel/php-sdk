@@ -12,18 +12,23 @@
 namespace Mcp\Schema\Enum;
 
 /**
- * Whether a tool can be called as a task (task-augmented execution).
+ * Indicates whether this tool supports task-augmented execution.
+ * This allows clients to handle long-running operations through polling
+ * the task system.
  *
- * @see https://modelcontextprotocol.io/specification/2025-11-25/basic/utilities/tasks
+ * - "forbidden": Tool does not support task-augmented execution (default when absent)
+ * - "optional": Tool may support task-augmented execution
+ * - "required": Tool requires task-augmented execution
+ *
+ * Default: "forbidden"
+ *
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Only part of protocol revision 2025-11-25.
  */
 enum TaskSupport: string
 {
-    /** The tool cannot be called as a task. The default. */
     case Forbidden = 'forbidden';
-
-    /** The tool may be called either way. */
     case Optional = 'optional';
-
-    /** The tool must be called as a task. */
     case Required = 'required';
 }

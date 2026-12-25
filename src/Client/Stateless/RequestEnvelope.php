@@ -74,7 +74,7 @@ final class RequestEnvelope
             RequestMeta::PROTOCOL_VERSION => $this->protocolVersion->value,
             // ClientCapabilities encodes an empty set as `{}` already; `[]`
             // would reach the server as a JSON array and fail its check.
-            RequestMeta::CLIENT_CAPABILITIES => $this->capabilities,
+            RequestMeta::CLIENT_CAPABILITIES => $this->capabilities->withoutTasks(),
             RequestMeta::CLIENT_INFO => $this->clientInfo,
         ];
 

@@ -316,3 +316,43 @@ public function processFile(string $filename): string
 ```
 
 **Recommendation**: Use `ToolCallException` when you want to communicate specific errors to clients. Any other exception you throw will still be converted to JSON-RPC compliant errors but with generic error messages.
+
+### Using your own classes
+
+Most classes in `Mcp\Schema` are tagged `@final`. You can extend them, but a new release of the SDK can add a property
+or method that conflicts with yours. Write your own class and convert it when the tool returns:
+
+```php
+use Mcp\Schema\Content\TextContent;
+use Mcp\Schema\Result\CallToolResult;
+use Mcp\Server\Capability\Attribute\McpTool;
+
+final class OrderError
+{
+    public function __construct(
+        public readonly string $status,
+        public readonly string $reason,
+    ) {
+    }
+
+    public function toResult(): CallToolResult
+    {
+        return CallToolResult::error([new TextContent($this->status.': '.$this->reason)]);
+    }
+}
+
+#[McpTool]
+public function cancelOrder(string $orderId): CallToolResult
+{
+    $error = new OrderError('not_found', 'There is no order '.$orderId);
+
+    // the client receives a result with "isError": true
+    return $error->toResult();
+}
+```
+
+!!! warning
+    Don't return the object itself. The SDK encodes it as JSON and sends it as a successful result.
+
+To send your own request or notification, extend `Mcp\Schema\JsonRpc\Request` or `Mcp\Schema\JsonRpc\Notification`.
+These classes are open for extension.

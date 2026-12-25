@@ -11,7 +11,8 @@
 
 namespace Mcp\Server\Capability\Registry;
 
-use Mcp\Schema\Content\ResourceContents;
+use Mcp\Schema\Content\BlobResourceContents;
+use Mcp\Schema\Content\TextResourceContents;
 use Mcp\Schema\ResourceTemplate;
 use Mcp\Server\Capability\Formatter\ResourceResultFormatter;
 use Mcp\Server\Exception\InvalidArgumentException;
@@ -73,7 +74,7 @@ class ResourceTemplateReference extends ElementReference
      * @param mixed  $readResult the raw result from the resource handler method
      * @param string $uri        the URI of the resource that was read
      *
-     * @return array<int, ResourceContents> array of ResourceContents objects
+     * @return list<TextResourceContents|BlobResourceContents>
      *
      * Supported result types:
      * - ResourceContents: Used as-is

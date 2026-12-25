@@ -19,6 +19,7 @@ use Mcp\Client\Exception\RuntimeException;
 use Mcp\Client\State\ClientStateInterface;
 use Mcp\Client\Transport\BaseTransport;
 use Mcp\Client\Transport\TransportInterface;
+use Mcp\Schema\Capability\RootsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Enum\LoggingLevel;
 use Mcp\Schema\Enum\ProtocolVersion;
@@ -230,7 +231,7 @@ final class ClientTest extends TestCase
 
         $client = Client::builder()
             ->setClientInfo('Roots Test', '1.0.0')
-            ->setCapabilities(new ClientCapabilities(roots: true, rootsListChanged: true))
+            ->setCapabilities(new ClientCapabilities(roots: new RootsCapability(listChanged: true)))
             ->build();
 
         $client->connect($transport);
@@ -248,7 +249,7 @@ final class ClientTest extends TestCase
 
         $client = Client::builder()
             ->setClientInfo('Roots Test', '1.0.0')
-            ->setCapabilities(new ClientCapabilities(roots: true))
+            ->setCapabilities(new ClientCapabilities(roots: new RootsCapability()))
             ->build();
 
         $client->connect($transport);
@@ -263,7 +264,7 @@ final class ClientTest extends TestCase
     {
         $client = Client::builder()
             ->setClientInfo('Roots Test', '1.0.0')
-            ->setCapabilities(new ClientCapabilities(roots: true, rootsListChanged: true))
+            ->setCapabilities(new ClientCapabilities(roots: new RootsCapability(listChanged: true)))
             ->build();
 
         $this->expectException(ConnectionException::class);

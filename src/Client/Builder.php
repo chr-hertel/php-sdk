@@ -19,6 +19,7 @@ use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Extension\ExtensionInterface;
 use Mcp\Schema\Implementation;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -47,7 +48,7 @@ final class Builder
     /** @var NotificationHandlerInterface[] */
     private array $notificationHandlers = [];
 
-    /** @var RequestHandlerInterface<mixed>[] */
+    /** @var RequestHandlerInterface<ResultInterface>[] */
     private array $requestHandlers = [];
 
     /**
@@ -174,7 +175,7 @@ final class Builder
     /**
      * Add a request handler for server requests (e.g., sampling).
      *
-     * @param RequestHandlerInterface<mixed> $handler
+     * @param RequestHandlerInterface<ResultInterface> $handler
      */
     public function addRequestHandler(RequestHandlerInterface $handler): self
     {

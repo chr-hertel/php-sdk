@@ -16,7 +16,11 @@ use Mcp\Schema\JsonRpc\Notification;
 /**
  * This notification is sent from the client to the server after initialization has finished.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Last part of protocol revision 2025-11-25.
+ *
+ * @final
  */
 class InitializedNotification extends Notification
 {
@@ -25,7 +29,7 @@ class InitializedNotification extends Notification
         return 'notifications/initialized';
     }
 
-    public static function fromParams(?array $params): self
+    protected static function fromParams(?array $params): self
     {
         return new self();
     }

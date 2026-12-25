@@ -12,6 +12,7 @@
 namespace Mcp\Schema;
 
 use Mcp\Schema\Enum\LoggingLevel;
+use Mcp\Schema\Exception\InvalidArgumentException;
 use Mcp\Schema\Exception\MissingRequestMetaException;
 use Mcp\Schema\Wire\McpHeader;
 
@@ -82,10 +83,17 @@ final class RequestMeta
 
         $clientInfo = $meta[self::CLIENT_INFO] ?? null;
 
+        try {
+            $capabilities = ClientCapabilities::fromArray((array) $capabilities);
+            $clientInfo = \is_array($clientInfo) ? Implementation::fromArray($clientInfo) : null;
+        } catch (InvalidArgumentException $e) {
+            throw new MissingRequestMetaException(\sprintf('Request "_meta" is malformed: %s', $e->getMessage()), previous: $e);
+        }
+
         return new self(
             $version,
-            ClientCapabilities::fromArray((array) $capabilities),
-            \is_array($clientInfo) ? Implementation::fromArray($clientInfo) : null,
+            $capabilities,
+            $clientInfo,
             self::parseLogLevel($meta[self::LOG_LEVEL] ?? null),
             self::parseTraceContext($meta, $headers),
         );

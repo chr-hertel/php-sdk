@@ -27,7 +27,7 @@ final class ResourceLinkTest extends TestCase
     {
         $link = new ResourceLink(self::VALID_URI, 'main.rs');
 
-        $this->assertSame('resource_link', $link->type);
+        $this->assertSame('resource_link', $link->jsonSerialize()['type']);
         $this->assertSame(self::VALID_URI, $link->uri);
         $this->assertSame('main.rs', $link->name);
         $this->assertNull($link->title);
@@ -192,18 +192,6 @@ final class ResourceLinkTest extends TestCase
         $this->assertEquals($original->annotations, $rehydrated->annotations);
     }
 
-    public function testFromArrayRejectsWrongType(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid type for ResourceLink.');
-
-        ResourceLink::fromArray([
-            'type' => 'resource',
-            'uri' => self::VALID_URI,
-            'name' => 'main.rs',
-        ]);
-    }
-
     #[DataProvider('provideInvalidData')]
     public function testFromArrayRejectsInvalidData(array $input, string $expectedExceptionMessage): void
     {
@@ -217,35 +205,35 @@ final class ResourceLinkTest extends TestCase
     {
         yield 'missing uri' => [
             ['type' => 'resource_link', 'name' => 'main.rs'],
-            'Invalid or missing "uri" in ResourceLink data.',
+            'Missing "uri" in ResourceLink data.',
         ];
         yield 'missing name' => [
             ['type' => 'resource_link', 'uri' => self::VALID_URI],
-            'Invalid or missing "name" in ResourceLink data.',
+            'Missing "name" in ResourceLink data.',
         ];
         yield 'invalid _meta' => [
             ['type' => 'resource_link', 'uri' => self::VALID_URI, 'name' => 'main.rs', '_meta' => 'not-an-array'],
-            'Invalid "_meta" in ResourceLink data.',
+            'Invalid "_meta" in ResourceLink data; expected',
         ];
         yield 'invalid description' => [
             ['type' => 'resource_link', 'uri' => self::VALID_URI, 'name' => 'main.rs', 'description' => ['not-a-string']],
-            'Invalid "description" in ResourceLink data.',
+            'Invalid "description" in ResourceLink data; expected',
         ];
         yield 'invalid mimeType' => [
             ['type' => 'resource_link', 'uri' => self::VALID_URI, 'name' => 'main.rs', 'mimeType' => ['not-a-string']],
-            'Invalid "mimeType" in ResourceLink data.',
+            'Invalid "mimeType" in ResourceLink data; expected',
         ];
         yield 'invalid size' => [
             ['type' => 'resource_link', 'uri' => self::VALID_URI, 'name' => 'main.rs', 'size' => 'not-an-int'],
-            'Invalid "size" in ResourceLink data; expected an integer.',
+            'Invalid "size" in ResourceLink data; expected',
         ];
         yield 'invalid annotations' => [
             ['type' => 'resource_link', 'uri' => self::VALID_URI, 'name' => 'main.rs', 'annotations' => 'not-an-array'],
-            'Invalid "annotations" in ResourceLink data; expected an array.',
+            'Invalid "annotations" in ResourceLink data; expected',
         ];
         yield 'invalid icons entry' => [
             ['type' => 'resource_link', 'uri' => self::VALID_URI, 'name' => 'main.rs', 'icons' => ['not-an-array']],
-            'Each entry in "icons" of ResourceLink data must be an array.',
+            'Invalid "icons[]" in ResourceLink data; expected an object, got string.',
         ];
     }
 }

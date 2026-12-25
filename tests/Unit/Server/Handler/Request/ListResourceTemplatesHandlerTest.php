@@ -46,7 +46,7 @@ class ListResourceTemplatesHandlerTest extends TestCase
 
         // Assert
         /** @var ListResourceTemplatesResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListResourceTemplatesResult::class, $result);
         $this->assertCount(3, $result->resourceTemplates);
         $this->assertNotNull($result->nextCursor);
@@ -64,7 +64,7 @@ class ListResourceTemplatesHandlerTest extends TestCase
         $firstPageResponse = $this->handler->handle($firstPageRequest, $this->session);
 
         /** @var ListResourceTemplatesResult $firstPageResult */
-        $firstPageResult = $firstPageResponse->result;
+        $firstPageResult = $firstPageResponse;
         $secondPageRequest = $this->createListResourcesRequest(cursor: $firstPageResult->nextCursor);
 
         // Act
@@ -72,7 +72,7 @@ class ListResourceTemplatesHandlerTest extends TestCase
 
         // Assert
         /** @var ListResourceTemplatesResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListResourceTemplatesResult::class, $result);
         $this->assertCount(3, $result->resourceTemplates);
         $this->assertNotNull($result->nextCursor);
@@ -90,7 +90,7 @@ class ListResourceTemplatesHandlerTest extends TestCase
         $firstPageResponse = $this->handler->handle($firstPageRequest, $this->session);
 
         /** @var ListResourceTemplatesResult $firstPageResult */
-        $firstPageResult = $firstPageResponse->result;
+        $firstPageResult = $firstPageResponse;
         $secondPageRequest = $this->createListResourcesRequest(cursor: $firstPageResult->nextCursor);
 
         // Act
@@ -98,7 +98,7 @@ class ListResourceTemplatesHandlerTest extends TestCase
 
         // Assert
         /** @var ListResourceTemplatesResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListResourceTemplatesResult::class, $result);
         $this->assertCount(2, $result->resourceTemplates);
         $this->assertNull($result->nextCursor);
@@ -117,7 +117,7 @@ class ListResourceTemplatesHandlerTest extends TestCase
 
         // Assert
         /** @var ListResourceTemplatesResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListResourceTemplatesResult::class, $result);
         $this->assertCount(0, $result->resourceTemplates);
         $this->assertNull($result->nextCursor);
@@ -162,7 +162,7 @@ class ListResourceTemplatesHandlerTest extends TestCase
 
         // Assert
         /** @var ListResourceTemplatesResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListResourceTemplatesResult::class, $result);
         $this->assertCount(0, $result->resourceTemplates);
         $this->assertNull($result->nextCursor);
@@ -180,9 +180,9 @@ class ListResourceTemplatesHandlerTest extends TestCase
 
         // Assert
         /** @var ListResourceTemplatesResult $result1 */
-        $result1 = $response1->result;
+        $result1 = $response1;
         /** @var ListResourceTemplatesResult $result2 */
-        $result2 = $response2->result;
+        $result2 = $response2;
         $this->assertEquals($result1->nextCursor, $result2->nextCursor);
         $this->assertEquals($result1->resourceTemplates, $result2->resourceTemplates);
     }

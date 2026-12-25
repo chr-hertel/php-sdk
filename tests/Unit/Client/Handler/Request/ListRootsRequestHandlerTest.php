@@ -15,7 +15,6 @@ use Mcp\Client\Exception\RootsException;
 use Mcp\Client\Handler\Request\ListRootsRequestHandler;
 use Mcp\Client\Handler\Request\RootsCallbackInterface;
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\ListRootsRequest;
 use Mcp\Schema\Request\PingRequest;
 use Mcp\Schema\Result\ListRootsResult;
@@ -50,9 +49,7 @@ final class ListRootsRequestHandlerTest extends TestCase
         $request = (new ListRootsRequest())->withId('req-1');
         $response = $handler->handle($request);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame('req-1', $response->getId());
-        $this->assertSame($result, $response->result);
+        $this->assertSame($result, $response);
     }
 
     public function testHandleReturnsErrorWhenCallbackThrows(): void
@@ -68,7 +65,6 @@ final class ListRootsRequestHandlerTest extends TestCase
         $response = $handler->handle($request);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertSame('req-2', $response->getId());
         $this->assertSame('Error while listing roots', $response->message);
     }
 
@@ -85,7 +81,6 @@ final class ListRootsRequestHandlerTest extends TestCase
         $response = $handler->handle($request);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertSame('req-3', $response->getId());
         $this->assertSame('permission denied', $response->message);
     }
 

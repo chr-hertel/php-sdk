@@ -12,98 +12,103 @@
 namespace Mcp\Schema\Content;
 
 use Mcp\Schema\Annotations;
-use Mcp\Schema\Exception\InvalidArgumentException;
 use Mcp\Schema\Icon;
+use Mcp\Schema\Internal\Data;
 
 /**
- * Represents a link to a resource, without embedding its contents.
+ * A resource that the server is capable of reading, included in a prompt or tool call result.
  *
- * A resource that the server is capable of reading, included in a prompt or
- * tool call result. Unlike `EmbeddedResource`, this points to a resource
- * without including its full content, allowing clients to fetch it separately.
+ * Note: resource links returned by tools are not guaranteed to appear in the results of `resources/list` requests.
  *
- * @phpstan-import-type AnnotationsData from Annotations
- * @phpstan-import-type IconData from Icon
+ * Unlike an embedded resource, it does not have the content. The client reads the resource separately.
  *
- * @phpstan-type ResourceLinkData array{
- *     type: 'resource_link',
- *     uri: string,
- *     name: string,
- *     title?: string,
- *     description?: string,
- *     mimeType?: string,
- *     annotations?: AnnotationsData,
- *     size?: int,
- *     icons?: IconData[],
- *     _meta?: array<string, mixed>,
- * }
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @author Alex Rothberg <cancan101@users.noreply.github.com>
+ * Since protocol revision 2025-06-18.
+ *
+ * @final
  */
-class ResourceLink extends Content
+class ResourceLink implements ContentBlock
 {
-    /**
-     * @param string                $uri         the URI of this resource
-     * @param string                $name        a short identifier for this resource
-     * @param ?string               $title       optional human-readable title for display in UI
-     * @param ?string               $description a description of what this resource represents. This can be used by clients to improve the LLM's understanding of available resources
-     * @param ?string               $mimeType    the MIME type of this resource, if known
-     * @param ?Annotations          $annotations optional annotations for the client
-     * @param ?int                  $size        the size of the raw resource content, in bytes (before base64 encoding or any tokenization), if known
-     * @param ?Icon[]               $icons       optional icons representing the resource
-     * @param ?array<string, mixed> $meta        optional metadata
-     */
+    public const TYPE = 'resource_link';
+
     public function __construct(
+        /**
+         * The URI of this resource.
+         */
         public readonly string $uri,
+        /**
+         * Intended for programmatic or logical use, but used as a display name in past specs or fallback (if title isn't present).
+         */
         public readonly string $name,
+        /**
+         * Intended for UI and end-user contexts — optimized to be human-readable and easily understood,
+         * even by those unfamiliar with domain-specific terminology.
+         *
+         * If not provided, the name should be used for display (except for `Tool`,
+         * where `annotations.title` should be given precedence over using `name`,
+         * if present).
+         */
         public readonly ?string $title = null,
+        /**
+         * A description of what this resource represents.
+         *
+         * This can be used by clients to improve the LLM's understanding of available resources. It can be thought of like a "hint" to the model.
+         */
         public readonly ?string $description = null,
+        /**
+         * The MIME type of this resource, if known.
+         */
         public readonly ?string $mimeType = null,
+        /**
+         * Optional annotations for the client.
+         */
         public readonly ?Annotations $annotations = null,
+        /**
+         * The size of the raw resource content, in bytes (i.e., before base64 encoding or any tokenization), if known.
+         *
+         * This can be used by Hosts to display file sizes and estimate context window usage.
+         */
         public readonly ?int $size = null,
+        /**
+         * Optional set of sized icons that the client can display in a user interface.
+         *
+         * Clients that support rendering icons MUST support at least the following MIME types:
+         * - `image/png` - PNG images (safe, universal compatibility)
+         * - `image/jpeg` (and `image/jpg`) - JPEG images (safe, universal compatibility)
+         *
+         * Clients that support rendering icons SHOULD also support:
+         * - `image/svg+xml` - SVG images (scalable but requires security precautions)
+         * - `image/webp` - WebP images (modern, efficient format)
+         *
+         * Since protocol revision 2025-11-25.
+         *
+         * @var list<Icon>|null
+         */
         public readonly ?array $icons = null,
+        /**
+         * @var array<string, mixed>|null
+         */
         public readonly ?array $meta = null,
     ) {
-        parent::__construct('resource_link');
+        Data::assertItems($this->icons, 'ResourceLink::$icons', Icon::class);
     }
 
     /**
-     * @param ResourceLinkData|array<mixed> $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (($data['type'] ?? null) !== 'resource_link') {
-            throw new InvalidArgumentException('Invalid type for ResourceLink.');
-        }
-        if (empty($data['uri']) || !\is_string($data['uri'])) {
-            throw new InvalidArgumentException('Invalid or missing "uri" in ResourceLink data.');
-        }
-        if (empty($data['name']) || !\is_string($data['name'])) {
-            throw new InvalidArgumentException('Invalid or missing "name" in ResourceLink data.');
-        }
-        if (isset($data['_meta']) && !\is_array($data['_meta'])) {
-            throw new InvalidArgumentException('Invalid "_meta" in ResourceLink data.');
-        }
-        if (isset($data['description']) && !\is_string($data['description'])) {
-            throw new InvalidArgumentException('Invalid "description" in ResourceLink data.');
-        }
-        if (isset($data['mimeType']) && !\is_string($data['mimeType'])) {
-            throw new InvalidArgumentException('Invalid "mimeType" in ResourceLink data.');
-        }
-        if (isset($data['size']) && !\is_int($data['size'])) {
-            throw new InvalidArgumentException('Invalid "size" in ResourceLink data; expected an integer.');
-        }
-
         return new self(
-            uri: $data['uri'],
-            name: $data['name'],
-            title: isset($data['title']) && \is_string($data['title']) ? $data['title'] : null,
-            description: $data['description'] ?? null,
-            mimeType: $data['mimeType'] ?? null,
-            annotations: Annotations::tryFromArray($data['annotations'] ?? null, 'ResourceLink'),
-            size: $data['size'] ?? null,
-            icons: isset($data['icons']) && \is_array($data['icons']) ? Icon::listFromArray($data['icons'], 'ResourceLink') : null,
-            meta: $data['_meta'] ?? null,
+            uri: Data::nonEmptyString($data['uri'] ?? null, 'uri', 'ResourceLink data'),
+            name: Data::nonEmptyString($data['name'] ?? null, 'name', 'ResourceLink data'),
+            title: isset($data['title']) ? Data::lenient(static fn (): string => Data::string($data['title'], 'title', 'ResourceLink data')) : null,
+            description: isset($data['description']) ? Data::string($data['description'], 'description', 'ResourceLink data') : null,
+            mimeType: isset($data['mimeType']) ? Data::string($data['mimeType'], 'mimeType', 'ResourceLink data') : null,
+            annotations: isset($data['annotations']) ? Annotations::fromArray(Data::map($data['annotations'], 'annotations', 'ResourceLink data')) : null,
+            size: isset($data['size']) ? Data::int($data['size'], 'size', 'ResourceLink data') : null,
+            icons: isset($data['icons']) ? array_map(static fn (mixed $item): Icon => Icon::fromArray(Data::map($item, 'icons[]', 'ResourceLink data')), Data::list($data['icons'], 'icons', 'ResourceLink data')) : null,
+            meta: isset($data['_meta']) ? Data::map($data['_meta'], '_meta', 'ResourceLink data') : null,
         );
     }
 
@@ -117,37 +122,44 @@ class ResourceLink extends Content
      *     mimeType?: string,
      *     annotations?: Annotations,
      *     size?: int,
-     *     icons?: Icon[],
-     *     _meta?: array<string, mixed>,
+     *     icons?: list<Icon>,
+     *     _meta?: array<string, mixed>|\stdClass,
      * }
      */
     public function jsonSerialize(): array
     {
         $data = [
-            'type' => 'resource_link',
+            'type' => self::TYPE,
             'uri' => $this->uri,
             'name' => $this->name,
         ];
+
         if (null !== $this->title) {
             $data['title'] = $this->title;
         }
+
         if (null !== $this->description) {
             $data['description'] = $this->description;
         }
+
         if (null !== $this->mimeType) {
             $data['mimeType'] = $this->mimeType;
         }
+
         if (null !== $this->annotations) {
             $data['annotations'] = $this->annotations;
         }
+
         if (null !== $this->size) {
             $data['size'] = $this->size;
         }
+
         if (null !== $this->icons) {
-            $data['icons'] = $this->icons;
+            $data['icons'] = array_values($this->icons);
         }
+
         if (null !== $this->meta) {
-            $data['_meta'] = $this->meta;
+            $data['_meta'] = Data::object($this->meta);
         }
 
         return $data;

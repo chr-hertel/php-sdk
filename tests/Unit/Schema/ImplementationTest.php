@@ -17,9 +17,9 @@ use PHPUnit\Framework\TestCase;
 
 final class ImplementationTest extends TestCase
 {
-    public function testConstructorDefaults(): void
+    public function testConstructorWithoutOptionalValues(): void
     {
-        $implementation = new Implementation();
+        $implementation = new Implementation('app', 'dev');
 
         $this->assertSame('app', $implementation->name);
         $this->assertSame('dev', $implementation->version);
@@ -91,7 +91,7 @@ final class ImplementationTest extends TestCase
     public function testFromArrayThrowsOnMissingName(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid or missing "name" in Implementation data.');
+        $this->expectExceptionMessage('Missing "name" in Implementation data.');
 
         Implementation::fromArray(['version' => '1.0.0']);
     }
@@ -99,7 +99,7 @@ final class ImplementationTest extends TestCase
     public function testFromArrayThrowsOnEmptyName(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid or missing "name" in Implementation data.');
+        $this->expectExceptionMessage('Invalid "name" in Implementation data; it must not be empty.');
 
         Implementation::fromArray(['name' => '', 'version' => '1.0.0']);
     }
@@ -107,7 +107,7 @@ final class ImplementationTest extends TestCase
     public function testFromArrayThrowsOnNonStringName(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid or missing "name" in Implementation data.');
+        $this->expectExceptionMessage('Invalid "name" in Implementation data; expected a string, got int.');
 
         Implementation::fromArray(['name' => 123, 'version' => '1.0.0']);
     }
@@ -115,7 +115,7 @@ final class ImplementationTest extends TestCase
     public function testFromArrayThrowsOnMissingVersion(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid or missing "version" in Implementation data.');
+        $this->expectExceptionMessage('Missing "version" in Implementation data.');
 
         Implementation::fromArray(['name' => 'my-client']);
     }
@@ -134,7 +134,7 @@ final class ImplementationTest extends TestCase
     public function testFromArrayThrowsOnNonStringVersion(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid or missing "version" in Implementation data.');
+        $this->expectExceptionMessage('Invalid "version" in Implementation data; expected a string, got int.');
 
         Implementation::fromArray(['name' => 'my-client', 'version' => 1]);
     }
@@ -142,7 +142,7 @@ final class ImplementationTest extends TestCase
     public function testFromArrayThrowsOnNonArrayIcons(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid "icons" in Implementation data; expected an array.');
+        $this->expectExceptionMessage('Invalid "icons" in Implementation data; expected an array, got string.');
 
         Implementation::fromArray(['name' => 'my-client', 'version' => '1.0.0', 'icons' => 'nope']);
     }
@@ -150,7 +150,7 @@ final class ImplementationTest extends TestCase
     public function testFromArrayThrowsOnNonStringDescription(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid "description" in Implementation data.');
+        $this->expectExceptionMessage('Invalid "description" in Implementation data;');
 
         Implementation::fromArray(['name' => 'my-client', 'version' => '1.0.0', 'description' => 42]);
     }
@@ -158,7 +158,7 @@ final class ImplementationTest extends TestCase
     public function testFromArrayThrowsOnNonStringTitle(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid "title" in Implementation data.');
+        $this->expectExceptionMessage('Invalid "title" in Implementation data;');
 
         Implementation::fromArray(['name' => 'my-client', 'version' => '1.0.0', 'title' => ['nope']]);
     }

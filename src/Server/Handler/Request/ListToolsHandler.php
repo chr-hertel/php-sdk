@@ -12,7 +12,6 @@
 namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\ListToolsRequest;
 use Mcp\Schema\Result\ListToolsResult;
 use Mcp\Server\Capability\RegistryInterface;
@@ -39,19 +38,14 @@ final class ListToolsHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<ListToolsResult>
-     *
      * @throws InvalidCursorException When the cursor is invalid
      */
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): ListToolsResult
     {
         \assert($request instanceof ListToolsRequest);
 
         $page = $this->registry->getTools($this->pageSize, $request->cursor);
 
-        return new Response(
-            $request->getId(),
-            new ListToolsResult($page->references, $page->nextCursor),
-        );
+        return new ListToolsResult(array_values($page->references), $page->nextCursor);
     }
 }

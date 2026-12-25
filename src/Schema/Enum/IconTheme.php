@@ -12,14 +12,20 @@
 namespace Mcp\Schema\Enum;
 
 /**
- * The background an icon is designed to be displayed against.
+ * Optional specifier for the theme this icon is designed for. `"light"` indicates
+ * the icon is designed to be used with a light background, and `"dark"` indicates
+ * the icon is designed to be used with a dark background.
  *
- * When absent, the icon is assumed to work against any background.
+ * If not provided, the client should assume the icon can be used with any theme.
  *
- * @author Christopher Hertel <mail@christopher-hertel.de>
+ * An icon without a theme is expected to work on any background.
+ *
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Since protocol revision 2025-11-25.
  */
 enum IconTheme: string
 {
-    case Light = 'light';
     case Dark = 'dark';
+    case Light = 'light';
 }

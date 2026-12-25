@@ -14,6 +14,7 @@ namespace Mcp\Tests\Unit\Client;
 use Mcp\Client\Client;
 use Mcp\Client\Configuration;
 use Mcp\Client\Exception\LogicException;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Extension\Apps\McpApps;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -62,13 +63,13 @@ final class BuilderTest extends TestCase
     public function testEnableExtensionMergesIntoCustomCapabilities(): void
     {
         $client = Client::builder()
-            ->setCapabilities(new ClientCapabilities(elicitation: true, extensions: ['io.example/other' => []]))
+            ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability(), extensions: ['io.example/other' => []]))
             ->enableExtension(new McpApps())
             ->build();
 
         $capabilities = $this->extractConfiguration($client)->capabilities;
 
-        $this->assertTrue($capabilities->elicitation);
+        $this->assertNotNull($capabilities->elicitation);
         $this->assertSame(['io.example/other', McpApps::EXTENSION_ID], array_keys($capabilities->extensions ?? []));
     }
 

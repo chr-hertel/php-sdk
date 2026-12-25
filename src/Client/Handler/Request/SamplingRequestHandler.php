@@ -15,9 +15,9 @@ use Mcp\Client\Exception\SamplingException;
 use Mcp\Schema\Exception\InvalidArgumentException;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\JsonRpc\ResultInterface;
+use Mcp\Schema\Request\CreateMessageRequest;
+use Mcp\Schema\Result\CreateMessageResult;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -27,7 +27,7 @@ use Psr\Log\NullLogger;
  * The MCP server may request the client to sample an LLM during tool execution.
  * This handler wraps a user-provided callback that performs the actual LLM call.
  *
- * @implements RequestHandlerInterface<CreateSamplingMessageResult>
+ * @implements RequestHandlerInterface<CreateMessageResult>
  *
  * @author Kyrian Obikwelu <koshnawaza@gmail.com>
  *
@@ -45,36 +45,36 @@ class SamplingRequestHandler implements RequestHandlerInterface
 
     public function supports(Request $request): bool
     {
-        return $request instanceof CreateSamplingMessageRequest;
+        return $request instanceof CreateMessageRequest;
     }
 
     /**
-     * @return Response<CreateSamplingMessageResult>|Error
+     * @return CreateMessageResult|Error
      */
-    public function handle(Request $request): Response|Error
+    public function handle(Request $request): ResultInterface|Error
     {
-        \assert($request instanceof CreateSamplingMessageRequest);
+        \assert($request instanceof CreateMessageRequest);
 
         try {
             $request->validateToolFlow();
         } catch (InvalidArgumentException $e) {
             $this->logger->warning('Rejecting sampling request violating the tool flow', ['exception' => $e]);
 
-            return Error::forInvalidParams($e->getMessage(), $request->getId());
+            return Error::forInvalidParams($e->getMessage());
         }
 
         try {
             $result = $this->callback->__invoke($request);
 
-            return new Response($request->getId(), $result);
+            return $result;
         } catch (SamplingException $e) {
             $this->logger->error('Sampling failed: '.$e->getMessage(), ['exception' => $e]);
 
-            return Error::forInternalError($e->getMessage(), $request->getId());
+            return Error::forInternalError($e->getMessage());
         } catch (\Throwable $e) {
             $this->logger->error('Unexpected error during sampling', ['exception' => $e]);
 
-            return Error::forInternalError('Error while sampling LLM', $request->getId());
+            return Error::forInternalError('Error while sampling LLM');
         }
     }
 }

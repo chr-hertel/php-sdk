@@ -13,8 +13,8 @@ namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Implementation;
+use Mcp\Schema\Json;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\InitializeRequest;
 use Mcp\Schema\Result\InitializeResult;
 use Mcp\Schema\ServerCapabilities;
@@ -39,15 +39,12 @@ final class InitializeHandler implements RequestHandlerInterface
         return $request instanceof InitializeRequest;
     }
 
-    /**
-     * @return Response<InitializeResult>
-     */
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): InitializeResult
     {
         \assert($request instanceof InitializeRequest);
 
         $session->set('client_info', $request->clientInfo->jsonSerialize());
-        $session->set('client_capabilities', $request->capabilities->jsonSerialize());
+        $session->set('client_capabilities', Json::toArray($request->capabilities));
 
         $negotiated = $this->negotiate($request->protocolVersion);
         $session->set('protocol_version', $negotiated->value);
@@ -61,15 +58,11 @@ final class InitializeHandler implements RequestHandlerInterface
             $capabilities = $capabilities->withoutSessionFeatures();
         }
 
-        return new Response(
-            $request->getId(),
-            new InitializeResult(
-                $capabilities,
-                $this->configuration->serverInfo ?? new Implementation(),
-                $this->configuration?->instructions,
-                null,
-                $negotiated,
-            ),
+        return new InitializeResult(
+            $negotiated->value,
+            $capabilities,
+            $this->configuration->serverInfo ?? new Implementation('app', 'dev'),
+            $this->configuration?->instructions,
         );
     }
 

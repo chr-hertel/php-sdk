@@ -11,6 +11,7 @@
 
 namespace Mcp\Tests\Unit\Server\Handler\Request;
 
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Implementation;
 use Mcp\Schema\Request\DiscoverRequest;
@@ -42,11 +43,10 @@ class DiscoverHandlerTest extends TestCase
 
         $response = $handler->handle((new DiscoverRequest())->withId('d-1'), $this->createStub(SessionInterface::class));
 
-        $this->assertSame('d-1', $response->getId());
-        $this->assertInstanceOf(DiscoverResult::class, $response->result);
-        $this->assertSame([ProtocolVersion::V2026_07_28], $response->result->supportedVersions);
-        $this->assertSame($configuration->capabilities, $response->result->capabilities);
-        $this->assertSame('Call list_tools first.', $response->result->instructions);
+        $this->assertInstanceOf(DiscoverResult::class, $response);
+        $this->assertSame([ProtocolVersion::V2026_07_28->value], $response->supportedVersions);
+        $this->assertSame($configuration->capabilities, $response->capabilities);
+        $this->assertSame('Call list_tools first.', $response->instructions);
     }
 
     #[TestDox('leaves instructions out when none are configured')]
@@ -56,14 +56,26 @@ class DiscoverHandlerTest extends TestCase
 
         $response = $handler->handle((new DiscoverRequest())->withId(1), $this->createStub(SessionInterface::class));
 
-        $this->assertArrayNotHasKey('instructions', $response->result->jsonSerialize());
+        $this->assertArrayNotHasKey('instructions', $response->jsonSerialize());
+    }
+
+    #[TestDox('does not announce tasks, which are an extension in this revision')]
+    public function testLeavesTasksOut(): void
+    {
+        $configuration = new Configuration(new Implementation('server', '1.0.0'), new ServerCapabilities(tools: new ToolsCapability(), tasks: ['list' => []]));
+        $handler = new DiscoverHandler($configuration, [ProtocolVersion::V2026_07_28]);
+
+        $response = $handler->handle((new DiscoverRequest())->withId(1), $this->createStub(SessionInterface::class));
+
+        $this->assertNull($response->capabilities->tasks);
+        $this->assertNotNull($response->capabilities->tools);
     }
 
     private function configuration(?string $instructions = null): Configuration
     {
         return new Configuration(
             serverInfo: new Implementation('server', '1.0.0'),
-            capabilities: new ServerCapabilities(tools: true),
+            capabilities: new ServerCapabilities(tools: new ToolsCapability()),
             instructions: $instructions,
         );
     }

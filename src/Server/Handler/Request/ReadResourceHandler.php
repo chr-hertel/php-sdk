@@ -13,7 +13,7 @@ namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\ReadResourceRequest;
 use Mcp\Schema\Result\InputRequiredResult;
 use Mcp\Schema\Result\ReadResourceResult;
@@ -50,9 +50,9 @@ final class ReadResourceHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<ReadResourceResult|InputRequiredResult>|Error
+     * @return ReadResourceResult|InputRequiredResult|Error
      */
-    public function handle(Request $request, SessionInterface $session): Response|Error
+    public function handle(Request $request, SessionInterface $session): ResultInterface|Error
     {
         \assert($request instanceof ReadResourceRequest);
 
@@ -79,11 +79,11 @@ final class ReadResourceHandler implements RequestHandlerInterface
                 // and a handler that built the whole result keeps what it
                 // decided, caching hints included on the modern era.
                 if ($result instanceof InputRequiredResult) {
-                    return new Response($request->getId(), $result);
+                    return $result;
                 }
 
                 if ($result instanceof ReadResourceResult) {
-                    return new Response($request->getId(), $this->forRevision($result, $session, $request));
+                    return $this->forRevision($result, $session, $request);
                 }
 
                 $formatted = $reference->formatResult($result, $uri, $reference->resourceTemplate->mimeType);
@@ -91,17 +91,17 @@ final class ReadResourceHandler implements RequestHandlerInterface
                 $result = $this->referenceHandler->handle($reference, $arguments);
 
                 if ($result instanceof InputRequiredResult) {
-                    return new Response($request->getId(), $result);
+                    return $result;
                 }
 
                 if ($result instanceof ReadResourceResult) {
-                    return new Response($request->getId(), $this->forRevision($result, $session, $request));
+                    return $this->forRevision($result, $session, $request);
                 }
 
                 $formatted = $reference->formatResult($result, $uri, $reference->resource->mimeType);
             }
 
-            return new Response($request->getId(), new ReadResourceResult($formatted));
+            return new ReadResourceResult($formatted);
         } catch (MissingRequiredClientCapabilityException $e) {
             // Not a handler failure — the request was unservable, and the client
             // needs to retry declaring the capability. Rendered as -32021.
@@ -111,7 +111,7 @@ final class ReadResourceHandler implements RequestHandlerInterface
         } catch (ResourceReadException $e) {
             $this->logger->error(\sprintf('Error while reading resource "%s": "%s".', $uri, $e->getMessage()), ['exception' => $e]);
 
-            return Error::forInternalError($e->getMessage(), $request->getId());
+            return Error::forInternalError($e->getMessage());
         } catch (ResourceNotFoundException $e) {
             $this->logger->error('Resource not found', ['uri' => $uri, 'exception' => $e]);
 
@@ -119,18 +119,18 @@ final class ReadResourceHandler implements RequestHandlerInterface
             // already meant this. Older peers still expect the old one, so the
             // revision answering the request decides.
             return (new RequestContext($session, $request))->getProtocolVersion()->usesInvalidParamsForResourceNotFound()
-                ? Error::forInvalidParams($e->getMessage(), $request->getId(), ['uri' => $uri])
-                : Error::forResourceNotFound($e->getMessage(), $request->getId());
+                ? Error::forInvalidParams($e->getMessage(), data: ['uri' => $uri])
+                : Error::forResourceNotFound($e->getMessage());
         } catch (\Throwable $e) {
             if ($e instanceof RegistryException && $e->isInvalidParams()) {
                 $this->logger->warning('Invalid arguments for resource', ['uri' => $uri, 'exception' => $e]);
 
-                return Error::forInvalidParams($e->getMessage(), $request->getId());
+                return Error::forInvalidParams($e->getMessage());
             }
 
             $this->logger->error(\sprintf('Unexpected error while reading resource "%s": "%s".', $uri, $e->getMessage()), ['exception' => $e]);
 
-            return Error::forInternalError('Error while reading resource', $request->getId());
+            return Error::forInternalError('Error while reading resource');
         }
     }
 

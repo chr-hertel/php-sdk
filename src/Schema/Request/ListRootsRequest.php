@@ -22,18 +22,12 @@ use Mcp\Schema\JsonRpc\Request;
  * This request is typically used when the server needs to understand the file system
  * structure or access specific locations that the client has permission to read from.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
- *  Pass directories or files through tool arguments, resource
- * URIs or server configuration instead.
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, pass directories or files through tool arguments, resource URIs or the server configuration instead
  */
 final class ListRootsRequest extends Request
 {
-    public function __construct(
-    ) {
-    }
-
     public static function getMethod(): string
     {
         return 'roots/list';

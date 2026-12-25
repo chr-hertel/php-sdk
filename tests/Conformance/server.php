@@ -26,6 +26,7 @@ require_once dirname(__DIR__, 2).'/vendor/autoload.php';
 
 use Http\Discovery\Psr17Factory;
 use Laminas\HttpHandlerRunner\Emitter\SapiEmitter;
+use Mcp\Schema\Capability\SamplingCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\AudioContent;
 use Mcp\Schema\Content\EmbeddedResource;
@@ -94,7 +95,7 @@ $server = Server::builder()
     // Exercises the -32021 path.
     ->addTool(
         static function (): never {
-            throw new MissingRequiredClientCapabilityException(new ClientCapabilities(roots: false, sampling: true), 'test_missing_capability requires the sampling capability.');
+            throw new MissingRequiredClientCapabilityException(new ClientCapabilities(sampling: new SamplingCapability()), 'test_missing_capability requires the sampling capability.');
         },
         name: 'test_missing_capability',
         description: 'Always reports a missing client capability, for testing -32021 handling',

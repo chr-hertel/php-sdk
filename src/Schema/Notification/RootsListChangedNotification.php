@@ -18,11 +18,13 @@ use Mcp\Schema\JsonRpc\Notification;
  * This notification should be sent whenever the client adds, removes, or modifies any root.
  * The server should then request an updated list of roots using the ListRootsRequest.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
- *  Pass directories or files through tool arguments, resource
- * URIs or server configuration instead.
+ * Last part of protocol revision 2025-11-25.
+ *
+ * @final
+ *
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, pass directories or files through tool arguments, resource URIs or the server configuration instead
  */
 class RootsListChangedNotification extends Notification
 {
@@ -31,7 +33,7 @@ class RootsListChangedNotification extends Notification
         return 'notifications/roots/list_changed';
     }
 
-    protected static function fromParams(?array $params): Notification
+    protected static function fromParams(?array $params): self
     {
         return new self();
     }

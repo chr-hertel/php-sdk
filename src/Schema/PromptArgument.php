@@ -11,67 +11,83 @@
 
 namespace Mcp\Schema;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 
 /**
  * Describes an argument that a prompt can accept.
  *
- * @phpstan-type PromptArgumentData array{
- *     name: string,
- *     description?: string,
- *     required?: bool,
- * }
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * @final
  */
 class PromptArgument implements \JsonSerializable
 {
-    /**
-     * @param string      $name        the name of the argument
-     * @param string|null $description a human-readable description of the argument
-     * @param bool|null   $required    Whether this argument must be provided. Defaults to false per MCP spec if omitted.
-     */
     public function __construct(
+        /**
+         * Intended for programmatic or logical use, but used as a display name in past specs or fallback (if title isn't present).
+         */
         public readonly string $name,
+        /**
+         * A human-readable description of the argument.
+         */
         public readonly ?string $description = null,
+        /**
+         * Whether this argument must be provided.
+         *
+         * If it is missing, the argument is optional.
+         */
         public readonly ?bool $required = null,
+        /**
+         * Intended for UI and end-user contexts — optimized to be human-readable and easily understood,
+         * even by those unfamiliar with domain-specific terminology.
+         *
+         * If not provided, the name should be used for display (except for `Tool`,
+         * where `annotations.title` should be given precedence over using `name`,
+         * if present).
+         *
+         * Since protocol revision 2025-06-18.
+         */
+        public readonly ?string $title = null,
     ) {
     }
 
     /**
-     * @param PromptArgumentData $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (empty($data['name']) || !\is_string($data['name'])) {
-            throw new InvalidArgumentException('Invalid or missing "name" in PromptArgument data.');
-        }
-
-        if (isset($data['description']) && !\is_string($data['description'])) {
-            throw new InvalidArgumentException('Invalid "description" in PromptArgument data.');
-        }
-        if (isset($data['required']) && !\is_bool($data['required'])) {
-            throw new InvalidArgumentException('Invalid "required" in PromptArgument data.');
-        }
-
         return new self(
-            name: $data['name'],
-            description: $data['description'] ?? null,
-            required: $data['required'] ?? null // Keep null if not present, MCP implies default false
+            name: Data::nonEmptyString($data['name'] ?? null, 'name', 'PromptArgument data'),
+            description: isset($data['description']) ? Data::string($data['description'], 'description', 'PromptArgument data') : null,
+            required: isset($data['required']) ? Data::bool($data['required'], 'required', 'PromptArgument data') : null,
+            title: isset($data['title']) ? Data::lenient(static fn (): string => Data::string($data['title'], 'title', 'PromptArgument data')) : null,
         );
     }
 
     /**
-     * @return PromptArgumentData
+     * @return array{
+     *     name: string,
+     *     description?: string,
+     *     required?: bool,
+     *     title?: string,
+     * }
      */
     public function jsonSerialize(): array
     {
-        $data = ['name' => $this->name];
+        $data = [
+            'name' => $this->name,
+        ];
+
         if (null !== $this->description) {
             $data['description'] = $this->description;
         }
+
         if (null !== $this->required) {
             $data['required'] = $this->required;
+        }
+
+        if (null !== $this->title) {
+            $data['title'] = $this->title;
         }
 
         return $data;

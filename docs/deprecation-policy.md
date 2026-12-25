@@ -28,7 +28,7 @@ The promise covers the public PHP API of `mcp/sdk` and of its packages `mcp/sche
 `mcp/server`. Symfony's page explains which changes this allows, for example to a class that you extend or to an
 interface that you implement.
 
-Two kinds of code are not covered:
+Three kinds of code are not covered:
 
 - Code tagged `@internal` is used by the SDK itself. Don't use it in your application. It can change in any
   release.
@@ -36,6 +36,21 @@ Two kinds of code are not covered:
   [Symfony's experimental features](https://symfony.com/doc/current/contributing/code/experimental.html). It can
   change or be removed in any release. The tag is meant for features whose specification can still change,
   for example protocol extensions that the specification doesn't list as Stable yet.
+
+- Extending a class tagged `@final`, for example a result or a content class in `Mcp\Schema`. Creating and using
+  these classes is covered. A minor release can add a property or method that conflicts with yours.
+
+### New protocol revisions
+
+The classes in `Mcp\Schema` cover every protocol revision the SDK supports. A new revision adds classes and
+optional properties:
+
+- New constructor parameters come last.
+- Classes and properties that a revision removes stay available. Their description names the revisions that have
+  them.
+- Classes and properties that only the unreleased `draft` revision has are tagged `@experimental`. A property that a
+  released revision has keeps its type until the new revision is released.
+- Enums can get new cases at any time, also from `draft`. Add a `default` to a `match` over them.
 
 ## Deprecations
 

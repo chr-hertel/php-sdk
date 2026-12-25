@@ -99,6 +99,9 @@ abstract class Request implements HasMethodInterface, MessageInterface
      */
     abstract protected static function fromParams(?array $params): static;
 
+    /**
+     * @internal the id belongs to the exchange, not to the request; listeners get it from the event
+     */
     public function getId(): string|int
     {
         return $this->id;
@@ -112,6 +115,9 @@ abstract class Request implements HasMethodInterface, MessageInterface
         return $this->meta;
     }
 
+    /**
+     * @internal
+     */
     public function withId(string|int $id): static
     {
         $clone = clone $this;

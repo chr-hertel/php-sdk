@@ -11,85 +11,99 @@
 
 namespace Mcp\Schema\Result;
 
+use Mcp\Schema\Behavior\CacheableResultBehavior;
 use Mcp\Schema\Content\BlobResourceContents;
-use Mcp\Schema\Content\ResourceContents;
 use Mcp\Schema\Content\TextResourceContents;
 use Mcp\Schema\Enum\CacheScope;
 use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\ResultInterface;
 
 /**
- * The server's response to a resources/read request from the client.
+ * The result returned by the server for a `resources/read` request.
  *
- * @phpstan-import-type TextResourceContentsData from TextResourceContents
- * @phpstan-import-type BlobResourceContentsData from BlobResourceContents
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * @final
  */
 class ReadResourceResult implements ResultInterface
 {
-    /**
-     * Create a new ReadResourceResult.
-     *
-     * @param ResourceContents[] $contents   The contents of the resource
-     * @param ?int               $ttlMs      How long a client may consider this fresh, in milliseconds. Null
-     *                                       leaves it to the server's configured {@see \Mcp\Server\Wire\CachePolicy};
-     *                                       set it when one resource's freshness differs from the rest.
-     * @param ?CacheScope        $cacheScope Who may cache it. Null defers to the policy. `Private` for anything
-     *                                       shaped by who asked.
-     */
+    use CacheableResultBehavior;
+
     public function __construct(
+        /**
+         * @var list<TextResourceContents|BlobResourceContents>
+         */
         public readonly array $contents,
+        /**
+         * A hint from the server indicating how long (in milliseconds) the
+         * client MAY cache this response before re-fetching. Semantics are
+         * analogous to HTTP Cache-Control max-age.
+         *
+         * - If 0, The response SHOULD be considered immediately stale,
+         *   The client MAY re-fetch every time the result is needed.
+         * - If positive, the client SHOULD consider the result fresh for this many
+         *   milliseconds after receiving the response.
+         *
+         * With `null`, the {@see \Mcp\Server\Wire\CachePolicy} of the server decides.
+         *
+         * Since protocol revision 2026-07-28.
+         */
         public readonly ?int $ttlMs = null,
+        /**
+         * Indicates the intended scope of the cached response, analogous to HTTP
+         * `Cache-Control: public` vs `Cache-Control: private`.
+         *
+         * - `"public"`: The response does not contain user-specific data. Any
+         *   client or intermediary (e.g., shared gateway, caching proxy) MAY cache
+         *   the response and serve it across authorization contexts.
+         * - `"private"`: The response MAY be cached and reused only within the
+         *   same authorization context. Caches MUST NOT be shared across
+         *   authorization contexts (e.g., a different access token requires a
+         *   different cache).
+         *
+         * With `null`, the {@see \Mcp\Server\Wire\CachePolicy} of the server decides. Use `Private` if the content depends on
+         * who asks.
+         *
+         * Since protocol revision 2026-07-28.
+         */
         public readonly ?CacheScope $cacheScope = null,
+        /**
+         * @var array<string, mixed>|null
+         */
+        public readonly ?array $meta = null,
     ) {
-        if (null !== $this->ttlMs && $this->ttlMs < 0) {
-            throw new InvalidArgumentException(\sprintf('A resource "ttlMs" must be zero or more, got %d.', $this->ttlMs));
-        }
+        Data::assertItems($this->contents, 'ReadResourceResult::$contents', TextResourceContents::class, BlobResourceContents::class);
+        $this->validate();
     }
 
     /**
-     * @param array{
-     *     contents: array<TextResourceContentsData|BlobResourceContentsData>,
-     *     ttlMs?: int,
-     *     cacheScope?: string,
-     * } $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (!isset($data['contents']) || !\is_array($data['contents'])) {
-            throw new InvalidArgumentException('Missing or invalid "contents" array in ReadResourceResult data.');
-        }
-
-        $contents = [];
-        foreach ($data['contents'] as $content) {
-            if (isset($content['text'])) {
-                $contents[] = TextResourceContents::fromArray($content);
-            } elseif (isset($content['blob'])) {
-                $contents[] = BlobResourceContents::fromArray($content);
-            } else {
-                throw new InvalidArgumentException('Invalid content type in ReadResourceResult data: '.json_encode($content));
-            }
-        }
-
-        $scope = isset($data['cacheScope']) && \is_string($data['cacheScope']) ? CacheScope::tryFrom($data['cacheScope']) : null;
-
-        return new self($contents, isset($data['ttlMs']) && \is_int($data['ttlMs']) ? $data['ttlMs'] : null, $scope);
+        return new self(
+            contents: array_map(static fn (mixed $item): TextResourceContents|BlobResourceContents => self::hydrateContents(Data::map($item, 'contents[]', 'ReadResourceResult data')), Data::list($data['contents'] ?? null, 'contents', 'ReadResourceResult data')),
+            ttlMs: isset($data['ttlMs']) ? Data::lenient(static fn (): int => self::hydrateTtlMs($data['ttlMs'])) : null,
+            cacheScope: isset($data['cacheScope']) ? Data::lenient(static fn (): CacheScope => Data::enum(CacheScope::class, $data['cacheScope'], 'cacheScope', 'ReadResourceResult data')) : null,
+            meta: isset($data['_meta']) ? Data::lenient(static fn (): array => Data::map($data['_meta'], '_meta', 'ReadResourceResult data')) : null,
+        );
     }
 
     /**
      * @return array{
-     *     contents: list<ResourceContents>,
+     *     contents: list<TextResourceContents|BlobResourceContents>,
      *     ttlMs?: int,
      *     cacheScope?: string,
+     *     _meta?: array<string, mixed>|\stdClass,
      * }
      */
     public function jsonSerialize(): array
     {
-        $data = ['contents' => array_values($this->contents)];
+        $data = [
+            'contents' => array_values($this->contents),
+        ];
 
-        // Only what this result actually decided; the wire codec fills the rest
-        // from policy, and an absent member is the signal for it to do so.
         if (null !== $this->ttlMs) {
             $data['ttlMs'] = $this->ttlMs;
         }
@@ -98,6 +112,22 @@ class ReadResourceResult implements ResultInterface
             $data['cacheScope'] = $this->cacheScope->value;
         }
 
+        if (null !== $this->meta) {
+            $data['_meta'] = Data::object($this->meta);
+        }
+
         return $data;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private static function hydrateContents(array $data): TextResourceContents|BlobResourceContents
+    {
+        return match (true) {
+            isset($data['text']) => TextResourceContents::fromArray($data),
+            isset($data['blob']) => BlobResourceContents::fromArray($data),
+            default => throw new InvalidArgumentException('Invalid "contents[]" in ReadResourceResult data: it is none of TextResourceContents, BlobResourceContents.'),
+        };
     }
 }

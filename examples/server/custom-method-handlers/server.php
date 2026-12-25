@@ -15,6 +15,7 @@ chdir(__DIR__);
 
 use Mcp\Example\Server\CustomMethodHandlers\CallToolRequestHandler;
 use Mcp\Example\Server\CustomMethodHandlers\ListToolsRequestHandler;
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\ServerCapabilities;
 use Mcp\Schema\Tool;
 use Mcp\Server\Server;
@@ -54,7 +55,7 @@ $toolDefinitions = [
 
 $listToolsHandler = new ListToolsRequestHandler($toolDefinitions);
 $callToolHandler = new CallToolRequestHandler($toolDefinitions);
-$capabilities = new ServerCapabilities(tools: true, resources: false, prompts: false);
+$capabilities = new ServerCapabilities(tools: new ToolsCapability());
 
 $server = Server::builder()
     ->setServerInfo('Custom Handlers Server', '1.0.0')

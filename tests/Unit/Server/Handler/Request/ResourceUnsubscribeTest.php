@@ -13,8 +13,7 @@ namespace Mcp\Tests\Unit\Server\Handler\Request;
 
 use Mcp\Schema\Exception\InvalidArgumentException;
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\ResourceUnsubscribeRequest;
+use Mcp\Schema\Request\UnsubscribeRequest;
 use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Capability\Registry\ResourceReference;
@@ -70,9 +69,7 @@ class ResourceUnsubscribeTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         // Assert
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-        $this->assertInstanceOf(EmptyResult::class, $response->result);
+        $this->assertInstanceOf(EmptyResult::class, $response);
     }
 
     #[TestDox('Gracefully handle duplicate unsubscription from a resource')]
@@ -101,12 +98,8 @@ class ResourceUnsubscribeTest extends TestCase
         $response2 = $this->handler->handle($request, $this->session);
 
         // Assert
-        $this->assertInstanceOf(Response::class, $response1);
-        $this->assertInstanceOf(Response::class, $response2);
-        $this->assertEquals($request->getId(), $response1->id);
-        $this->assertEquals($request->getId(), $response2->id);
-        $this->assertInstanceOf(EmptyResult::class, $response1->result);
-        $this->assertInstanceOf(EmptyResult::class, $response2->result);
+        $this->assertInstanceOf(EmptyResult::class, $response1);
+        $this->assertInstanceOf(EmptyResult::class, $response2);
     }
 
     #[TestDox('Unsubscription from a resource with an invalid uri throws ResourceNotException')]
@@ -138,16 +131,16 @@ class ResourceUnsubscribeTest extends TestCase
     public function testUnsubscribeWithEmptyUriThrowsError(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Missing or invalid "uri" parameter for resources/unsubscribe.');
+        $this->expectExceptionMessage('Invalid "uri" in resources/unsubscribe params; it must not be empty.');
 
         $this->createResourceUnsubscribeRequest('');
     }
 
-    private function createResourceUnsubscribeRequest(string $uri): ResourceUnsubscribeRequest
+    private function createResourceUnsubscribeRequest(string $uri): UnsubscribeRequest
     {
-        return ResourceUnsubscribeRequest::fromArray([
+        return UnsubscribeRequest::fromArray([
             'jsonrpc' => '2.0',
-            'method' => ResourceUnsubscribeRequest::getMethod(),
+            'method' => UnsubscribeRequest::getMethod(),
             'id' => 'test-request-'.uniqid(),
             'params' => [
                 'uri' => $uri,

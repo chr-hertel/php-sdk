@@ -13,7 +13,7 @@ live in the `Mcp\Client\Exception` namespace:
 | `TimeoutException` | the request timeout (`setRequestTimeout()`, for any method) or the `timeoutSeconds` of a `callTool()` call runs out |
 | `RequestCancelledException` | the cancellation token of a `callTool()` call is canceled, see [Cancellation and deadlines](transports.md#cancellation-and-deadlines) |
 | `InvalidArgumentException` | `callTool()` gets a `timeoutSeconds` that is not finite and positive, `readResource()` gets an empty URI, `build()` finds an invalid timeout, retry count or fallback revision, the request can't be encoded as JSON (for example invalid UTF-8 in tool arguments), or the server returns a malformed result |
-| `RuntimeException` | `callTool()` calls a tool that `listTools()` dropped for malformed `x-mcp-header` annotations, you call `sendRootsListChanged()` without the `rootsListChanged` capability, or, on `2026-07-28`, the server asks for input (elicitation, sampling, roots) that no request handler answers, or whose callback throws |
+| `RuntimeException` | `callTool()` calls a tool that `listTools()` dropped for malformed `x-mcp-header` annotations, you call `sendRootsListChanged()` without the `roots.listChanged` capability, or, on `2026-07-28`, the server asks for input (elicitation, sampling, roots) that no request handler answers, or whose callback throws |
 
 An HTTP error status or an exited server process fails the request at once. The client doesn't
 wait for the request timeout.
@@ -106,6 +106,7 @@ use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\ElicitationCallbackInterface;
 use Mcp\Client\Handler\Request\ElicitationRequestHandler;
 use Mcp\Client\Transport\StdioTransport;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ElicitAction;
@@ -128,7 +129,7 @@ $client = Client::builder()
     ->setClientInfo('Example Client', '1.0.0')
     ->setInitTimeout(30)
     ->setRequestTimeout(120)
-    ->setCapabilities(new ClientCapabilities(elicitation: true))
+    ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()))
     ->addRequestHandler(new ElicitationRequestHandler($elicitationCallback))
     ->build();
 

@@ -15,6 +15,7 @@ use Mcp\Client\Builder as ClientBuilder;
 use Mcp\Client\Exception\RuntimeException;
 use Mcp\Client\Handler\Request\ElicitationCallbackInterface;
 use Mcp\Client\Handler\Request\ElicitationRequestHandler;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ElicitAction;
@@ -82,7 +83,7 @@ final class ElicitationTest extends IntegrationTestCase
             'elicitation',
             $this->clientBuilder()
                 ->setProtocolVersion(ProtocolVersion::V2025_11_25)
-                ->setCapabilities(new ClientCapabilities(elicitation: true)),
+                ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability())),
         );
 
         $result = $client->callTool('ask_name');
@@ -98,7 +99,7 @@ final class ElicitationTest extends IntegrationTestCase
             'elicitation',
             $this->clientBuilder()
                 ->setProtocolVersion(ProtocolVersion::V2026_07_28)
-                ->setCapabilities(new ClientCapabilities(elicitation: true)),
+                ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability())),
         );
 
         $this->assertSame(ProtocolVersion::V2026_07_28, $client->getProtocolVersion());
@@ -123,7 +124,7 @@ final class ElicitationTest extends IntegrationTestCase
         };
 
         return $this->clientBuilder()
-            ->setCapabilities(new ClientCapabilities(elicitation: true))
+            ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()))
             ->addRequestHandler(new ElicitationRequestHandler($callback));
     }
 }

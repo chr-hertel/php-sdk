@@ -11,11 +11,11 @@
 
 namespace Mcp\Tests\Unit\Server\Handler\Request;
 
+use Mcp\Schema\Completion;
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\CompletionCompleteRequest;
+use Mcp\Schema\Request\CompleteRequest;
 use Mcp\Schema\ResourceTemplate;
-use Mcp\Schema\Result\CompletionCompleteResult;
+use Mcp\Schema\Result\CompleteResult;
 use Mcp\Server\Capability\Completion\ProviderInterface;
 use Mcp\Server\Capability\Registry\ResourceReference;
 use Mcp\Server\Capability\Registry\ResourceTemplateReference;
@@ -54,9 +54,7 @@ class CompletionCompleteHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-        $this->assertEquals(new CompletionCompleteResult([]), $response->result);
+        $this->assertEquals(new CompleteResult(new Completion([])), $response);
     }
 
     public function testReturnsCompletionsForResourceTemplate(): void
@@ -78,8 +76,7 @@ class CompletionCompleteHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals(new CompletionCompleteResult(['alpha'], 1, false), $response->result);
+        $this->assertEquals(new CompleteResult(new Completion(['alpha'], 1, false)), $response);
     }
 
     public function testLogsProviderFailureBeforeReturningInternalError(): void
@@ -121,11 +118,11 @@ class CompletionCompleteHandlerTest extends TestCase
     /**
      * @param array{ name: string, value: string } $argument
      */
-    private function createCompletionRequest(string $uri, array $argument): CompletionCompleteRequest
+    private function createCompletionRequest(string $uri, array $argument): CompleteRequest
     {
-        return CompletionCompleteRequest::fromArray([
+        return CompleteRequest::fromArray([
             'jsonrpc' => '2.0',
-            'method' => CompletionCompleteRequest::getMethod(),
+            'method' => CompleteRequest::getMethod(),
             'id' => 'test-completion-'.uniqid(),
             'params' => [
                 'ref' => ['type' => 'ref/resource', 'uri' => $uri],

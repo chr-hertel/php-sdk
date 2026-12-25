@@ -11,7 +11,6 @@
 
 namespace Mcp\Example\Server\DiscoveryUserProfile;
 
-use Mcp\Schema\Content\Content;
 use Mcp\Schema\Content\ResourceLink;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Server\Capability\Attribute\CompletionProvider;
@@ -102,7 +101,7 @@ final class McpElements
      *
      * @param string $userId the ID of the user to look up
      *
-     * @return Content[] a short summary plus a resource_link to the user's profile
+     * @return list<TextContent|ResourceLink> a short summary plus a resource_link to the user's profile
      */
     #[McpTool(name: 'lookup_user')]
     public function lookupUser(

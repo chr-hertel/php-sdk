@@ -14,7 +14,7 @@ namespace Mcp\Client\Handler\Request;
 use Mcp\Client\Exception\RootsException;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\ListRootsRequest;
 use Mcp\Schema\Result\ListRootsResult;
 use Psr\Log\LoggerInterface;
@@ -50,24 +50,24 @@ class ListRootsRequestHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<ListRootsResult>|Error
+     * @return ListRootsResult|Error
      */
-    public function handle(Request $request): Response|Error
+    public function handle(Request $request): ResultInterface|Error
     {
         \assert($request instanceof ListRootsRequest);
 
         try {
             $result = $this->callback->__invoke($request);
 
-            return new Response($request->getId(), $result);
+            return $result;
         } catch (RootsException $e) {
             $this->logger->error('Listing roots failed: '.$e->getMessage(), ['exception' => $e]);
 
-            return Error::forInternalError($e->getMessage(), $request->getId());
+            return Error::forInternalError($e->getMessage());
         } catch (\Throwable $e) {
             $this->logger->error('Unexpected error while listing roots', ['exception' => $e]);
 
-            return Error::forInternalError('Error while listing roots', $request->getId());
+            return Error::forInternalError('Error while listing roots');
         }
     }
 }

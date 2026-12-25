@@ -26,7 +26,7 @@ class McpPrompt
      * @param ?string               $name        overrides the prompt name (defaults to method name)
      * @param ?string               $title       Optional human-readable title for display in UI
      * @param ?string               $description Optional description of the prompt. Defaults to method DocBlock summary.
-     * @param ?Icon[]               $icons       Optional list of icon URLs representing the prompt
+     * @param ?list<Icon>           $icons       Optional list of icon URLs representing the prompt
      * @param ?array<string, mixed> $meta        Optional metadata
      */
     public function __construct(

@@ -99,9 +99,7 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandleToolCallWithEmptyArguments(): void
@@ -132,8 +130,7 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandleToolCallWithComplexArguments(): void
@@ -171,8 +168,7 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandleToolNotFoundExceptionReturnsError(): void
@@ -194,7 +190,6 @@ class CallToolHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INVALID_PARAMS, $response->code);
     }
 
@@ -222,12 +217,8 @@ class CallToolHandlerTest extends TestCase
             ->expects($this->atLeastOnce())
             ->method('debug');
 
-        $response = $this->handler->handle($request, $this->session);
+        $result = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-
-        $result = $response->result;
         $this->assertInstanceOf(CallToolResult::class, $result);
         $this->assertTrue($result->isError);
         $this->assertCount(1, $result->content);
@@ -372,8 +363,7 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testConstructorWithDefaultLogger(): void
@@ -407,13 +397,10 @@ class CallToolHandlerTest extends TestCase
             ->expects($this->atLeastOnce())
             ->method('debug');
 
-        $response = $this->handler->handle($request, $this->session);
+        $result = $this->handler->handle($request, $this->session);
 
         // ToolCallException should now return Response with CallToolResult having isError=true
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
 
-        $result = $response->result;
         $this->assertInstanceOf(CallToolResult::class, $result);
         $this->assertTrue($result->isError);
         $this->assertCount(1, $result->content);
@@ -453,7 +440,6 @@ class CallToolHandlerTest extends TestCase
 
         // Generic exceptions should return Error, not Response
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INTERNAL_ERROR, $response->code);
         $this->assertEquals('Error while executing tool', $response->message);
     }
@@ -467,7 +453,6 @@ class CallToolHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INVALID_PARAMS, $response->code);
         $this->assertEquals('Cannot cast value to integer.', $response->message);
     }
@@ -514,8 +499,7 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandleWithSpecialCharactersInArguments(): void
@@ -551,8 +535,7 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandleReturnsStructuredContentResult(): void
@@ -581,9 +564,8 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame($structuredResult, $response->result);
-        $this->assertEquals(['result' => 'Rendered results'], $response->result->jsonSerialize()['structuredContent'] ?? []);
+        $this->assertSame($structuredResult, $response);
+        $this->assertEquals(['result' => 'Rendered results'], $response->jsonSerialize()['structuredContent'] ?? []);
     }
 
     public function testHandleReturnsCallToolResult(): void
@@ -612,9 +594,8 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame($callToolResult, $response->result);
-        $this->assertArrayNotHasKey('structuredContent', $response->result->jsonSerialize());
+        $this->assertSame($callToolResult, $response);
+        $this->assertArrayNotHasKey('structuredContent', $response->jsonSerialize());
     }
 
     /**
@@ -645,9 +626,8 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertSame($expected, $response->result->structuredContent);
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertSame($expected, $response->structuredContent);
     }
 
     /**
@@ -701,9 +681,8 @@ class CallToolHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         // Warned about, never rewritten: building the result is an explicit opt-out.
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame($callToolResult, $response->result);
-        $this->assertSame($structuredContent, $response->result->structuredContent);
+        $this->assertSame($callToolResult, $response);
+        $this->assertSame($structuredContent, $response->structuredContent);
     }
 
     /**
@@ -733,8 +712,7 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame($result, $response->result);
+        $this->assertSame($result, $response);
         $this->assertFalse($result->hasStructuredContent());
     }
 
@@ -754,10 +732,9 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertSame($sent, $response->result->hasStructuredContent());
-        $this->assertSame($sent ? 'null' : '(null)', $this->firstText($response->result));
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertSame($sent, $response->hasStructuredContent());
+        $this->assertSame($sent ? 'null' : '(null)', $this->firstText($response));
     }
 
     /**
@@ -800,9 +777,8 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertNull($response->result->structuredContent);
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertNull($response->structuredContent);
     }
 
     public function testValidationError(): void
@@ -838,7 +814,6 @@ class CallToolHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INVALID_PARAMS, $response->code);
     }
 
@@ -853,12 +828,11 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertTrue($response->result->isError);
-        $this->assertNull($response->result->structuredContent);
-        $this->assertStringContainsString("Invalid structured output for tool 'get_weather'", $this->firstText($response->result));
-        $this->assertStringContainsString('temperature', $this->firstText($response->result));
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertTrue($response->isError);
+        $this->assertNull($response->structuredContent);
+        $this->assertStringContainsString("Invalid structured output for tool 'get_weather'", $this->firstText($response));
+        $this->assertStringContainsString('temperature', $this->firstText($response));
     }
 
     public function testStructuredContentOfTheWrongTypeIsReportedAsAToolError(): void
@@ -873,10 +847,9 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertTrue($response->result->isError);
-        $this->assertStringContainsString("Invalid structured output for tool 'get_weather'", $this->firstText($response->result));
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertTrue($response->isError);
+        $this->assertStringContainsString("Invalid structured output for tool 'get_weather'", $this->firstText($response));
     }
 
     public function testScalarStructuredContentGoesOutAsJsonTextToo(): void
@@ -888,11 +861,10 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($this->createCallToolRequest('conditions', []), $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertSame('sunny', $response->result->structuredContent);
-        $this->assertInstanceOf(TextContent::class, $response->result->content[0]);
-        $this->assertSame('"sunny"', $response->result->content[0]->text);
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertSame('sunny', $response->structuredContent);
+        $this->assertInstanceOf(TextContent::class, $response->content[0]);
+        $this->assertSame('"sunny"', $response->content[0]->text);
     }
 
     public function testConformingStructuredContentIsSentUnchanged(): void
@@ -907,10 +879,9 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertFalse($response->result->isError);
-        $this->assertSame($structuredContent, $response->result->structuredContent);
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertFalse($response->isError);
+        $this->assertSame($structuredContent, $response->structuredContent);
     }
 
     public function testStructuredContentIsNotValidatedWithoutAnOutputSchema(): void
@@ -925,10 +896,9 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertFalse($response->result->isError);
-        $this->assertSame($structuredContent, $response->result->structuredContent);
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertFalse($response->isError);
+        $this->assertSame($structuredContent, $response->structuredContent);
     }
 
     public function testSelfBuiltResultIsValidatedAgainstTheOutputSchema(): void
@@ -942,11 +912,10 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertNotSame($callToolResult, $response->result);
-        $this->assertTrue($response->result->isError);
-        $this->assertStringContainsString("Invalid structured output for tool 'get_weather'", $this->firstText($response->result));
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertNotSame($callToolResult, $response);
+        $this->assertTrue($response->isError);
+        $this->assertStringContainsString("Invalid structured output for tool 'get_weather'", $this->firstText($response));
     }
 
     public function testErrorResultIsNotValidatedAgainstTheOutputSchema(): void
@@ -960,10 +929,9 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertSame($callToolResult, $response->result);
-        $this->assertSame('The weather service is down.', $this->firstText($response->result));
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertSame($callToolResult, $response);
+        $this->assertSame('The weather service is down.', $this->firstText($response));
     }
 
     public function testEmptyArrayStructuredContentConformsToAnArrayOutputSchema(): void
@@ -977,10 +945,9 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertFalse($response->result->isError);
-        $this->assertSame([], $response->result->structuredContent);
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertFalse($response->isError);
+        $this->assertSame([], $response->structuredContent);
     }
 
     public function testEmptyObjectResultConformsToAnObjectOutputSchema(): void
@@ -995,11 +962,10 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertFalse($response->result->isError);
-        $this->assertEquals(new \stdClass(), $response->result->structuredContent);
-        $this->assertStringContainsString('"structuredContent":{}', json_encode($response->result, \JSON_THROW_ON_ERROR));
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertFalse($response->isError);
+        $this->assertEquals(new \stdClass(), $response->structuredContent);
+        $this->assertStringContainsString('"structuredContent":{}', json_encode($response, \JSON_THROW_ON_ERROR));
     }
 
     public function testSelfBuiltJsonSerializableStructuredContentIsValidatedAsSent(): void
@@ -1023,10 +989,9 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertFalse($response->result->isError, $this->firstText($response->result));
-        $this->assertStringContainsString('"structuredContent":{"temperature":22.5,"conditions":"sunny"}', json_encode($response->result, \JSON_THROW_ON_ERROR));
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertFalse($response->isError, $this->firstText($response));
+        $this->assertStringContainsString('"structuredContent":{"temperature":22.5,"conditions":"sunny"}', json_encode($response, \JSON_THROW_ON_ERROR));
     }
 
     public function testNestedEmptyObjectIsValidatedAndSentAsAnObject(): void
@@ -1057,10 +1022,9 @@ class CallToolHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertInstanceOf(CallToolResult::class, $response->result);
-        $this->assertFalse($response->result->isError, $this->firstText($response->result));
-        $this->assertStringContainsString('"structuredContent":{"temperature":22.5,"meta":{}}', json_encode($response->result, \JSON_THROW_ON_ERROR));
+        $this->assertInstanceOf(CallToolResult::class, $response);
+        $this->assertFalse($response->isError, $this->firstText($response));
+        $this->assertStringContainsString('"structuredContent":{"temperature":22.5,"meta":{}}', json_encode($response, \JSON_THROW_ON_ERROR));
     }
 
     private function firstText(CallToolResult $result): string

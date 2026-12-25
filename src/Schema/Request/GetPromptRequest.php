@@ -11,22 +11,26 @@
 
 namespace Mcp\Schema\Request;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Request;
 
 /**
  * Used by the client to get a prompt provided by the server.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  */
 final class GetPromptRequest extends Request
 {
-    /**
-     * @param string                     $name      the name of the prompt to get
-     * @param array<string, string>|null $arguments the arguments to pass to the prompt
-     */
     public function __construct(
+        /**
+         * The name of the prompt or prompt template.
+         */
         public readonly string $name,
+        /**
+         * Arguments to use for templating the prompt.
+         *
+         * @var array<string, mixed>|null
+         */
         public readonly ?array $arguments = null,
     ) {
     }
@@ -38,35 +42,30 @@ final class GetPromptRequest extends Request
 
     protected static function fromParams(?array $params): static
     {
-        if (!isset($params['name']) || !\is_string($params['name']) || empty($params['name'])) {
-            throw new InvalidArgumentException('Missing or invalid "name" parameter for prompts/get.');
-        }
+        $params ??= [];
 
-        $arguments = $params['arguments'] ?? null;
-        if (null !== $arguments) {
-            if ($arguments instanceof \stdClass) {
-                $arguments = (array) $arguments;
-            }
-            if (!\is_array($arguments)) {
-                throw new InvalidArgumentException('Parameter "arguments" must be an array for prompts/get.');
-            }
-        }
-
-        return new self($params['name'], $arguments);
+        return new self(
+            name: Data::nonEmptyString($params['name'] ?? null, 'name', 'prompts/get params'),
+            arguments: isset($params['arguments']) ? Data::map($params['arguments'], 'arguments', 'prompts/get params') : null,
+        );
     }
 
     /**
-     * @return array{name: string, arguments?: array<string, string>}
+     * @return array{
+     *     name: string,
+     *     arguments?: array<string, mixed>|\stdClass,
+     * }
      */
     protected function getParams(): array
     {
-        $params = ['name' => $this->name];
+        $data = [
+            'name' => $this->name,
+        ];
 
-        // An empty PHP array encodes as `[]`, which the spec's object type rejects.
-        if (null !== $this->arguments && [] !== $this->arguments) {
-            $params['arguments'] = $this->arguments;
+        if (null !== $this->arguments) {
+            $data['arguments'] = Data::object($this->arguments);
         }
 
-        return $params;
+        return $data;
     }
 }

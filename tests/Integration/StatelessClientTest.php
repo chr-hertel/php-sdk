@@ -14,12 +14,13 @@ namespace Mcp\Tests\Integration;
 use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\RequestHandlerInterface;
 use Mcp\Client\Transport\HttpTransport;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ElicitAction;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\Result\ElicitResult;
@@ -76,7 +77,7 @@ class StatelessClientTest extends TestCase
         $this->assertTrue($client->isConnected());
         $this->assertSame(ProtocolVersion::V2026_07_28, $client->getProtocolVersion());
         $this->assertSame('Stateless Lifecycle Demo', $client->getServerInfo()?->name);
-        $this->assertTrue($client->getServerCapabilities()?->tools);
+        $this->assertNotNull($client->getServerCapabilities()?->tools);
 
         $client->disconnect();
     }
@@ -151,16 +152,16 @@ class StatelessClientTest extends TestCase
             ->setRequestTimeout(10);
 
         if ($elicitation) {
-            $builder->setCapabilities(new ClientCapabilities(elicitation: true));
+            $builder->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()));
             $builder->addRequestHandler(new class implements RequestHandlerInterface {
                 public function supports(Request $request): bool
                 {
                     return $request instanceof ElicitRequest;
                 }
 
-                public function handle(Request $request): Response
+                public function handle(Request $request): ResultInterface
                 {
-                    return new Response($request->getId(), new ElicitResult(ElicitAction::Accept, ['name' => 'Ada']));
+                    return new ElicitResult(ElicitAction::Accept, ['name' => 'Ada']);
                 }
             });
         }

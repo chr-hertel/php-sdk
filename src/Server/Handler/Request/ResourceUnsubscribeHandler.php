@@ -13,8 +13,8 @@ namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\ResourceUnsubscribeRequest;
+use Mcp\Schema\JsonRpc\ResultInterface;
+use Mcp\Schema\Request\UnsubscribeRequest;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Capability\RegistryInterface;
 use Mcp\Server\Exception\ResourceNotFoundException;
@@ -41,15 +41,15 @@ final class ResourceUnsubscribeHandler implements RequestHandlerInterface
 
     public function supports(Request $request): bool
     {
-        return $request instanceof ResourceUnsubscribeRequest;
+        return $request instanceof UnsubscribeRequest;
     }
 
     /**
      * @throws InvalidArgumentException
      */
-    public function handle(Request $request, SessionInterface $session): Response|Error
+    public function handle(Request $request, SessionInterface $session): ResultInterface|Error
     {
-        \assert($request instanceof ResourceUnsubscribeRequest);
+        \assert($request instanceof UnsubscribeRequest);
 
         $uri = $request->uri;
 
@@ -59,17 +59,14 @@ final class ResourceUnsubscribeHandler implements RequestHandlerInterface
             $this->logger->error('Resource not found', ['uri' => $uri, 'exception' => $e]);
 
             return (new RequestContext($session, $request))->getProtocolVersion()->usesInvalidParamsForResourceNotFound()
-                ? Error::forInvalidParams($e->getMessage(), $request->getId(), ['uri' => $uri])
-                : Error::forResourceNotFound($e->getMessage(), $request->getId());
+                ? Error::forInvalidParams($e->getMessage(), data: ['uri' => $uri])
+                : Error::forResourceNotFound($e->getMessage());
         }
 
         $this->logger->debug('Unsubscribing from resource', ['uri' => $uri]);
 
         $this->subscriptionManager->unsubscribe($session, $uri);
 
-        return new Response(
-            $request->getId(),
-            new EmptyResult(),
-        );
+        return new EmptyResult();
     }
 }

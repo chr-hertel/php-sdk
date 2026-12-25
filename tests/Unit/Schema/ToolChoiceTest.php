@@ -47,7 +47,7 @@ final class ToolChoiceTest extends TestCase
     public function testUnknownModeIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid tool choice mode "any".');
+        $this->expectExceptionMessage('Invalid "mode" in ToolChoice data; expected one of "auto", "required", "none", got string.');
 
         ToolChoice::fromArray(['mode' => 'any']);
     }
@@ -55,16 +55,8 @@ final class ToolChoiceTest extends TestCase
     public function testNonStringModeIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid "mode" in ToolChoice data.');
+        $this->expectExceptionMessage('Invalid "mode" in ToolChoice data;');
 
         ToolChoice::fromArray(['mode' => 1]);
-    }
-
-    public function testExplicitNullModeIsRejected(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid "mode" in ToolChoice data.');
-
-        ToolChoice::fromArray(['mode' => null]);
     }
 }

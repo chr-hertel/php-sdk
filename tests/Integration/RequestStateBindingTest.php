@@ -14,11 +14,12 @@ namespace Mcp\Tests\Integration;
 use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\RequestHandlerInterface;
 use Mcp\Client\Transport\StdioTransport;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Enum\ElicitAction;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Result\ElicitResult;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -331,7 +332,7 @@ final class RequestStateBindingTest extends RequestStateTestCase
         $client = Client::builder()
             ->setClientInfo('request-state-client', '1.0.0')
             ->setProtocolVersion($era)
-            ->setCapabilities(new ClientCapabilities(elicitation: true))
+            ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()))
             ->setRequestTimeout(10)
             ->addRequestHandler(new class implements RequestHandlerInterface {
                 public function supports(Request $request): bool
@@ -339,9 +340,9 @@ final class RequestStateBindingTest extends RequestStateTestCase
                     return $request instanceof ElicitRequest;
                 }
 
-                public function handle(Request $request): Response
+                public function handle(Request $request): ResultInterface
                 {
-                    return new Response($request->getId(), new ElicitResult(ElicitAction::Accept, ['v' => 'client']));
+                    return new ElicitResult(ElicitAction::Accept, ['v' => 'client']);
                 }
             })
             ->build();

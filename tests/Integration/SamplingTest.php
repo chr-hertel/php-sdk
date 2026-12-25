@@ -15,12 +15,13 @@ use Mcp\Client\Builder as ClientBuilder;
 use Mcp\Client\Exception\RequestException;
 use Mcp\Client\Handler\Request\SamplingCallbackInterface;
 use Mcp\Client\Handler\Request\SamplingRequestHandler;
+use Mcp\Schema\Capability\SamplingCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Enum\Role;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\Request\CreateMessageRequest;
+use Mcp\Schema\Result\CreateMessageResult;
 use PHPUnit\Framework\Attributes\TestDox;
 
 /**
@@ -55,7 +56,7 @@ final class SamplingTest extends IntegrationTestCase
     {
         // The client stays in this process, so what it was asked can be
         // collected by reference even though the tool asking runs in another.
-        /** @var \ArrayObject<int, CreateSamplingMessageRequest> $seen */
+        /** @var \ArrayObject<int, CreateMessageRequest> $seen */
         $seen = new \ArrayObject();
         $client = $this->connect('sampling', $this->clientSampling($seen));
 
@@ -64,7 +65,7 @@ final class SamplingTest extends IntegrationTestCase
         $this->assertCount(1, $seen);
 
         $request = $seen[0];
-        $this->assertInstanceOf(CreateSamplingMessageRequest::class, $request);
+        $this->assertInstanceOf(CreateMessageRequest::class, $request);
         $this->assertInstanceOf(TextContent::class, $request->messages[0]->content);
         $this->assertSame('inspect me', $request->messages[0]->content->text);
         $this->assertSame(64, $request->maxTokens);
@@ -139,30 +140,30 @@ final class SamplingTest extends IntegrationTestCase
     }
 
     /**
-     * @param \ArrayObject<int, CreateSamplingMessageRequest>|null $seen collects what the server asked for
-     * @param ClientBuilder|null                                   $on   a builder other than this test's era-pinned one
+     * @param \ArrayObject<int, CreateMessageRequest>|null $seen collects what the server asked for
+     * @param ClientBuilder|null                           $on   a builder other than this test's era-pinned one
      */
     private function clientSampling(?\ArrayObject $seen = null, ?ClientBuilder $on = null): ClientBuilder
     {
         $callback = new class($seen ?? new \ArrayObject()) implements SamplingCallbackInterface {
-            /** @param \ArrayObject<int, CreateSamplingMessageRequest> $seen */
+            /** @param \ArrayObject<int, CreateMessageRequest> $seen */
             public function __construct(private readonly \ArrayObject $seen)
             {
             }
 
-            public function __invoke(CreateSamplingMessageRequest $request): CreateSamplingMessageResult
+            public function __invoke(CreateMessageRequest $request): CreateMessageResult
             {
                 $this->seen[] = $request;
 
                 $prompt = $request->messages[0]->content;
                 \assert($prompt instanceof TextContent);
 
-                return new CreateSamplingMessageResult(Role::Assistant, new TextContent($prompt->text), 'test-model');
+                return new CreateMessageResult(Role::Assistant, new TextContent($prompt->text), 'test-model');
             }
         };
 
         return ($on ?? $this->clientBuilder())
-            ->setCapabilities(new ClientCapabilities(sampling: true))
+            ->setCapabilities(new ClientCapabilities(sampling: new SamplingCapability()))
             ->addRequestHandler(new SamplingRequestHandler($callback));
     }
 }

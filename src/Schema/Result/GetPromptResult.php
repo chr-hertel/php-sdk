@@ -12,77 +12,68 @@
 namespace Mcp\Schema\Result;
 
 use Mcp\Schema\Content\PromptMessage;
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\ResultInterface;
 
 /**
- * @phpstan-import-type PromptMessageData from PromptMessage
+ * The result returned by the server for a `prompts/get` request.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * @final
  */
 class GetPromptResult implements ResultInterface
 {
-    /**
-     * Create a new GetPromptResult.
-     *
-     * @param PromptMessage[] $messages    The messages in the prompt
-     * @param string|null     $description Optional description of the prompt
-     */
     public function __construct(
+        /**
+         * @var list<PromptMessage>
+         */
         public readonly array $messages,
+        /**
+         * An optional description for the prompt.
+         */
         public readonly ?string $description = null,
+        /**
+         * @var array<string, mixed>|null
+         */
+        public readonly ?array $meta = null,
     ) {
-        foreach ($this->messages as $message) {
-            if (!$message instanceof PromptMessage) {
-                throw new InvalidArgumentException('Messages must be an array of PromptMessage objects.');
-            }
-        }
+        Data::assertItems($this->messages, 'GetPromptResult::$messages', PromptMessage::class);
     }
 
     /**
-     * @param array{
-     *     messages: array<PromptMessageData>,
-     *     description?: string,
-     * } $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (!isset($data['messages']) || !\is_array($data['messages'])) {
-            throw new InvalidArgumentException('Missing or invalid "messages" array in GetPromptResult data.');
-        }
-
-        if (isset($data['description']) && !\is_string($data['description'])) {
-            throw new InvalidArgumentException('Invalid "description" in GetPromptResult data.');
-        }
-
-        $messages = [];
-        foreach ($data['messages'] as $message) {
-            if (!\is_array($message)) {
-                throw new InvalidArgumentException('Each entry in "messages" of GetPromptResult data must be an array.');
-            }
-
-            $messages[] = PromptMessage::fromArray($message);
-        }
-
-        return new self($messages, $data['description'] ?? null);
+        return new self(
+            messages: array_map(static fn (mixed $item): PromptMessage => PromptMessage::fromArray(Data::map($item, 'messages[]', 'GetPromptResult data')), Data::list($data['messages'] ?? null, 'messages', 'GetPromptResult data')),
+            description: isset($data['description']) ? Data::string($data['description'], 'description', 'GetPromptResult data') : null,
+            meta: isset($data['_meta']) ? Data::lenient(static fn (): array => Data::map($data['_meta'], '_meta', 'GetPromptResult data')) : null,
+        );
     }
 
     /**
      * @return array{
      *     messages: list<PromptMessage>,
      *     description?: string,
+     *     _meta?: array<string, mixed>|\stdClass,
      * }
      */
     public function jsonSerialize(): array
     {
-        $result = [
+        $data = [
             'messages' => array_values($this->messages),
         ];
 
         if (null !== $this->description) {
-            $result['description'] = $this->description;
+            $data['description'] = $this->description;
         }
 
-        return $result;
+        if (null !== $this->meta) {
+            $data['_meta'] = Data::object($this->meta);
+        }
+
+        return $data;
     }
 }

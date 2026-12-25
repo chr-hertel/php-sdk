@@ -14,9 +14,11 @@ namespace Mcp\Schema\Notification;
 use Mcp\Schema\JsonRpc\Notification;
 
 /**
- * An optional notification from the server to the client, informing it that the list of prompts it offers has changed. This may be issued by servers without any previous subscription from the client.
+ * An optional notification from the server to the client, informing it that the list of prompts it offers has changed. This is only delivered on a `subscriptions/listen` stream when the client requested it via the `promptsListChanged` filter field.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * @final
  */
 class PromptListChangedNotification extends Notification
 {
@@ -25,7 +27,7 @@ class PromptListChangedNotification extends Notification
         return 'notifications/prompts/list_changed';
     }
 
-    protected static function fromParams(?array $params): Notification
+    protected static function fromParams(?array $params): self
     {
         return new self();
     }

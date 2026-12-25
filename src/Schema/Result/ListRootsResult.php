@@ -11,75 +11,65 @@
 
 namespace Mcp\Schema\Result;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Root;
 
 /**
- * The client's response to a roots/list request from the server.
- * This result contains an array of Root objects, each representing a root directory
+ * The result returned by the client for a `roots/list` request.
+ * This result contains an array of `Root` objects, each representing a root directory
  * or file that the server can operate on.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
- *  Pass directories or files through tool arguments, resource
- * URIs or server configuration instead.
+ * @final
+ *
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28, pass directories or files through tool arguments, resource URIs or the server configuration instead
  */
 class ListRootsResult implements ResultInterface
 {
-    /**
-     * @param Root[]                $roots an array of root URIs
-     * @param ?array<string, mixed> $meta  optional metadata about the result
-     */
     public function __construct(
+        /**
+         * @var list<Root>
+         */
         public readonly array $roots,
+        /**
+         * See [General fields: `_meta`](/specification/2025-11-25/basic/index#meta) for notes on `_meta` usage.
+         *
+         * @var array<string, mixed>|null
+         */
         public readonly ?array $meta = null,
     ) {
+        Data::assertItems($this->roots, 'ListRootsResult::$roots', Root::class);
     }
 
     /**
-     * @param array{
-     *     roots: array<array{uri: string, name?: string}>,
-     *     _meta?: ?array<string, mixed>
-     * }|array<mixed> $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (!isset($data['roots']) || !\is_array($data['roots'])) {
-            throw new InvalidArgumentException('Missing or invalid "roots" in ListRootsResult data.');
-        }
-
-        $roots = [];
-        foreach ($data['roots'] as $root) {
-            if (!\is_array($root)) {
-                throw new InvalidArgumentException('Invalid root in ListRootsResult data, expected an array.');
-            }
-
-            $roots[] = Root::fromArray($root);
-        }
-
-        $meta = isset($data['_meta']) && \is_array($data['_meta']) ? $data['_meta'] : null;
-
-        return new self($roots, $meta);
+        return new self(
+            roots: array_map(static fn (mixed $item): Root => Root::fromArray(Data::map($item, 'roots[]', 'ListRootsResult data')), Data::list($data['roots'] ?? null, 'roots', 'ListRootsResult data')),
+            meta: isset($data['_meta']) ? Data::lenient(static fn (): array => Data::map($data['_meta'], '_meta', 'ListRootsResult data')) : null,
+        );
     }
 
     /**
      * @return array{
-     *     roots: Root[],
-     *     _meta?: ?array<string, mixed>
+     *     roots: list<Root>,
+     *     _meta?: array<string, mixed>|\stdClass,
      * }
      */
     public function jsonSerialize(): array
     {
-        $result = [
+        $data = [
             'roots' => array_values($this->roots),
         ];
 
         if (null !== $this->meta) {
-            $result['_meta'] = $this->meta;
+            $data['_meta'] = Data::object($this->meta);
         }
 
-        return $result;
+        return $data;
     }
 }

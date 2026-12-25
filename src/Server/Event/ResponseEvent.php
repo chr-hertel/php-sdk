@@ -12,7 +12,7 @@
 namespace Mcp\Server\Event;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Server\Session\SessionInterface;
 
 /**
@@ -24,35 +24,34 @@ use Mcp\Server\Session\SessionInterface;
  */
 final class ResponseEvent
 {
-    /**
-     * @param Response<mixed> $response
-     */
     public function __construct(
-        private Response $response,
+        private ResultInterface $result,
         private readonly Request $request,
         private readonly SessionInterface $session,
     ) {
     }
 
-    /**
-     * @return Response<mixed>
-     */
-    public function getResponse(): Response
+    public function getResult(): ResultInterface
     {
-        return $this->response;
+        return $this->result;
     }
 
-    /**
-     * @param Response<mixed> $response
-     */
-    public function setResponse(Response $response): void
+    public function setResult(ResultInterface $result): void
     {
-        $this->response = $response;
+        $this->result = $result;
     }
 
     public function getRequest(): Request
     {
         return $this->request;
+    }
+
+    /**
+     * The JSON-RPC id, e.g. to find the events that belong to one request.
+     */
+    public function getRequestId(): string|int
+    {
+        return $this->request->getId();
     }
 
     public function getSession(): SessionInterface

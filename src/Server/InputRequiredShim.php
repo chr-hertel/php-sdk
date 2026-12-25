@@ -14,7 +14,6 @@ namespace Mcp\Server;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Result\InputRequiredResult;
 use Mcp\Server\Exception\RequestStateException;
@@ -82,18 +81,16 @@ final class InputRequiredShim
      * Returns whatever the handler returned when it asks for nothing, which is
      * every call that is not multi round-trip.
      *
-     * @param Response<mixed>|Error                                         $result  what the handler returned on its first entry
-     * @param RequestHandlerInterface<ResultInterface|array<string, mixed>> $handler the handler that produced it
-     *
-     * @return Response<mixed>|Error
+     * @param ResultInterface|Error                    $result  what the handler returned on its first entry
+     * @param RequestHandlerInterface<ResultInterface> $handler the handler that produced it
      */
     public function fulfill(
-        Response|Error $result,
+        ResultInterface|Error $result,
         RequestHandlerInterface $handler,
         Request $request,
         SessionInterface $session,
         ?RequestStateCodec $codec,
-    ): Response|Error {
+    ): ResultInterface|Error {
         $round = 0;
 
         while (($ask = self::askOf($result)) instanceof InputRequiredResult) {
@@ -102,7 +99,7 @@ final class InputRequiredShim
                     'method' => $request::getMethod(),
                 ]);
 
-                return Error::forInternalError('Asking the client for input needs a session, and this server runs without sessions.', $request->getId());
+                return Error::forInternalError('Asking the client for input needs a session, and this server runs without sessions.');
             }
 
             if (++$round > $this->maxRounds) {
@@ -113,7 +110,6 @@ final class InputRequiredShim
 
                 return Error::forInternalError(
                     \sprintf('The server asked for input more than %d times without reaching a result.', $this->maxRounds),
-                    $request->getId(),
                 );
             }
 
@@ -129,7 +125,7 @@ final class InputRequiredShim
             } catch (RequestStateException $e) {
                 $this->logger->error('A handler minted a requestState this server cannot verify.', ['exception' => $e]);
 
-                return Error::forInternalError('The server could not carry its own state across a round of input.', $request->getId());
+                return Error::forInternalError('The server could not carry its own state across a round of input.');
             }
 
             $result = $handler->handle($request, $session);
@@ -195,20 +191,15 @@ final class InputRequiredShim
         return Error::forMissingRequiredClientCapability(
             'The server needs input this client did not declare it can provide.',
             $missing,
-            $request->getId(),
         );
     }
 
     /**
      * The ask a handler returned, if it returned one.
-     *
-     * @param Response<mixed>|Error $result
      */
-    private static function askOf(Response|Error $result): ?InputRequiredResult
+    private static function askOf(ResultInterface|Error $result): ?InputRequiredResult
     {
-        return $result instanceof Response && $result->result instanceof InputRequiredResult
-            ? $result->result
-            : null;
+        return $result instanceof InputRequiredResult ? $result : null;
     }
 
     /**

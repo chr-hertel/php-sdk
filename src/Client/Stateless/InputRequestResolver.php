@@ -15,8 +15,8 @@ use Mcp\Client\Exception\RuntimeException;
 use Mcp\Client\Handler\Request\RequestHandlerInterface;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
+use Mcp\Schema\JsonRpc\ResultInterface;
+use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Request\ListRootsRequest;
 use Psr\Log\LoggerInterface;
@@ -46,12 +46,12 @@ final class InputRequestResolver
      */
     private const RESOLVABLE = [
         'elicitation/create' => ElicitRequest::class,
-        'sampling/createMessage' => CreateSamplingMessageRequest::class,
+        'sampling/createMessage' => CreateMessageRequest::class,
         'roots/list' => ListRootsRequest::class,
     ];
 
     /**
-     * @param RequestHandlerInterface<mixed>[] $handlers
+     * @param RequestHandlerInterface<ResultInterface>[] $handlers
      */
     public function __construct(
         private readonly array $handlers,
@@ -159,41 +159,34 @@ final class InputRequestResolver
             }
 
             try {
-                $response = $handler->handle($request);
+                $result = $handler->handle($request);
             } catch (\Throwable $e) {
                 $this->logger->error('Input request handler failed', [
                     'method' => $request::getMethod(),
                     'exception' => $e,
                 ]);
 
-                return Error::forInternalError($e->getMessage(), $request->getId());
+                return Error::forInternalError($e->getMessage());
             }
 
-            if ($response instanceof Error) {
-                return $response;
+            if ($result instanceof Error) {
+                return $result;
             }
 
-            return self::resultOf($response);
+            return self::resultOf($result);
         }
 
         return Error::forMethodNotFound(
             \sprintf('Client does not handle "%s" requests.', $request::getMethod()),
-            $request->getId(),
         );
     }
 
     /**
-     * @param Response<mixed> $response
-     *
      * @return array<string, mixed>
      */
-    private static function resultOf(Response $response): array
+    private static function resultOf(ResultInterface $result): array
     {
-        $result = $response->result;
-
-        if ($result instanceof \JsonSerializable) {
-            $result = $result->jsonSerialize();
-        }
+        $result = $result->jsonSerialize();
 
         if ($result instanceof \stdClass) {
             $result = (array) $result;

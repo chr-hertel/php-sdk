@@ -33,7 +33,6 @@ final class ToolResultContentTest extends TestCase
             '_meta' => ['provider' => 'test'],
         ]);
 
-        $this->assertSame('tool_result', $content->type);
         $this->assertSame('call-1', $content->toolUseId);
         $this->assertSame(['temperature' => 21], $content->structuredContent);
         $this->assertTrue($content->isError);
@@ -82,6 +81,7 @@ final class ToolResultContentTest extends TestCase
 
         // array_filter() preserves keys, so this list starts at index 1.
         $kept = array_filter($blocks, static fn (TextContent $block): bool => 'keep me' === $block->text);
+        /* @phpstan-ignore argument.type (deliberately not a list) */
         $content = new ToolResultContent('call-1', $kept);
 
         $this->assertSame(

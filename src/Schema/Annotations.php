@@ -11,108 +11,91 @@
 
 namespace Mcp\Schema;
 
+use Mcp\Schema\Behavior\AnnotationsBehavior;
 use Mcp\Schema\Enum\Role;
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 
 /**
- * Optional annotations for the client. The client can use annotations
- * to inform how objects are used or displayed.
+ * Optional annotations for the client. The client can use annotations to inform how objects are used or displayed.
  *
- * @phpstan-type AnnotationsData array{
- *     audience?: string[],
- *     priority?: float
- * }
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Since protocol revision 2025-03-26.
+ *
+ * @final
  */
 class Annotations implements \JsonSerializable
 {
-    /**
-     * @param Role[]|null $audience Describes who the intended customer of this object or data is.
-     *
-     *  It can include multiple entries to indicate content useful for multiple audiences (e.g., `[Role::User, Role::Assistant]`).
-     * @param float|null $priority Describes how important this data is for operating the server.
-     *
-     * A value of 1 means "most important," and indicates that the data is
-     * effectively required, while 0 means "least important," and indicates that
-     * the data is entirely optional.
-     */
+    use AnnotationsBehavior;
+
     public function __construct(
+        /**
+         * Describes who the intended audience of this object or data is.
+         *
+         * It can include multiple entries to indicate content useful for multiple audiences (e.g., `["user", "assistant"]`).
+         *
+         * @var list<Role>|null
+         */
         public readonly ?array $audience = null,
+        /**
+         * Describes how important this data is for operating the server.
+         *
+         * A value of 1 means "most important," and indicates that the data is
+         * effectively required, while 0 means "least important," and indicates that
+         * the data is entirely optional.
+         */
         public readonly ?float $priority = null,
+        /**
+         * The moment the resource was last modified, as an ISO 8601 formatted string.
+         *
+         * Should be an ISO 8601 formatted string (e.g., "2025-01-12T15:00:58Z").
+         *
+         * Examples: last activity timestamp in an open file, timestamp when the resource
+         * was attached, etc.
+         *
+         * Since protocol revision 2025-06-18.
+         */
+        public readonly ?string $lastModified = null,
     ) {
-        if (null !== $this->priority && ($this->priority < 0 || $this->priority > 1)) {
-            throw new InvalidArgumentException('Annotation priority must be between 0 and 1.');
-        }
-        if (null !== $this->audience) {
-            foreach ($this->audience as $role) {
-                if (!$role instanceof Role) {
-                    throw new InvalidArgumentException('All audience members must be instances of Role enum.');
-                }
-            }
-        }
+        Data::assertItems($this->audience, 'Annotations::$audience', Role::class);
+        $this->validate();
     }
 
     /**
-     * @param AnnotationsData $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        $audience = null;
-        if (isset($data['audience']) && \is_array($data['audience'])) {
-            $audience = array_map(
-                static function (mixed $role): Role {
-                    if (!\is_string($role) || null === $case = Role::tryFrom($role)) {
-                        throw new InvalidArgumentException('Each entry in "audience" must be a valid role.');
-                    }
-
-                    return $case;
-                },
-                $data['audience'],
-            );
-        }
-
-        if (isset($data['priority']) && !\is_float($data['priority']) && !\is_int($data['priority'])) {
-            throw new InvalidArgumentException('Invalid "priority" in Annotations data; expected a number.');
-        }
-
         return new self(
-            $audience,
-            isset($data['priority']) ? (float) $data['priority'] : null
+            audience: isset($data['audience']) ? Data::lenient(static fn (): array => array_map(static fn (mixed $item): Role => Data::enum(Role::class, $item, 'audience[]', 'Annotations data'), Data::list($data['audience'], 'audience', 'Annotations data'))) : null,
+            priority: isset($data['priority']) ? Data::float($data['priority'], 'priority', 'Annotations data') : null,
+            lastModified: isset($data['lastModified']) ? Data::lenient(static fn (): string => Data::string($data['lastModified'], 'lastModified', 'Annotations data')) : null,
         );
     }
 
     /**
-     * Hydrates an optional "annotations" field, rejecting a value that is present but not an object.
-     *
-     * @param string $context the surrounding schema type, used for the error message
+     * @return array{
+     *     audience?: list<string>,
+     *     priority?: float,
+     *     lastModified?: string,
+     * }|\stdClass
      */
-    public static function tryFromArray(mixed $data, string $context): ?self
-    {
-        if (null === $data) {
-            return null;
-        }
-
-        if (!\is_array($data)) {
-            throw new InvalidArgumentException(\sprintf('Invalid "annotations" in %s data; expected an array.', $context));
-        }
-
-        return self::fromArray($data);
-    }
-
-    /**
-     * @return AnnotationsData
-     */
-    public function jsonSerialize(): array
+    public function jsonSerialize(): array|\stdClass
     {
         $data = [];
+
         if (null !== $this->audience) {
-            $data['audience'] = array_map(static fn (Role $r) => $r->value, $this->audience);
+            $data['audience'] = array_map(static fn (Role $item): mixed => $item->value, array_values($this->audience));
         }
+
         if (null !== $this->priority) {
             $data['priority'] = $this->priority;
         }
 
-        return $data;
+        if (null !== $this->lastModified) {
+            $data['lastModified'] = $this->lastModified;
+        }
+
+        return [] === $data ? new \stdClass() : $data;
     }
 }

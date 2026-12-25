@@ -11,6 +11,8 @@
 
 namespace Mcp\Tests\Unit\Server;
 
+use Mcp\Schema\Capability\SamplingCapability;
+use Mcp\Schema\Capability\SamplingToolsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Elicitation\ElicitationSchema;
 use Mcp\Schema\Elicitation\StringSchemaDefinition;
@@ -89,7 +91,7 @@ final class ClientGatewayTest extends TestCase
 
     public function testSupportsSamplingToolsReadsTheObjectShapeToo(): void
     {
-        $capabilities = (new ClientCapabilities(samplingTools: true))->jsonSerialize();
+        $capabilities = (new ClientCapabilities(sampling: new SamplingCapability(tools: new SamplingToolsCapability())))->jsonSerialize();
 
         $this->assertTrue($this->gatewayFor((array) $capabilities)->supportsSamplingTools());
     }

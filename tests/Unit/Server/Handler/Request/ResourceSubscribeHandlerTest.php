@@ -12,8 +12,7 @@
 namespace Mcp\Tests\Unit\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\ResourceSubscribeRequest;
+use Mcp\Schema\Request\SubscribeRequest;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Capability\RegistryInterface;
 use Mcp\Server\Exception\ResourceNotFoundException;
@@ -67,9 +66,7 @@ class ResourceSubscribeHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-        $this->assertInstanceOf(EmptyResult::class, $response->result);
+        $this->assertInstanceOf(EmptyResult::class, $response);
     }
 
     /**
@@ -99,7 +96,6 @@ class ResourceSubscribeHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals($expectedCode, $response->code);
     }
 
@@ -113,11 +109,11 @@ class ResourceSubscribeHandlerTest extends TestCase
         yield '2026-07-28' => ['2026-07-28', Error::INVALID_PARAMS];
     }
 
-    private function createRequest(string $uri): ResourceSubscribeRequest
+    private function createRequest(string $uri): SubscribeRequest
     {
-        return ResourceSubscribeRequest::fromArray([
+        return SubscribeRequest::fromArray([
             'jsonrpc' => '2.0',
-            'method' => ResourceSubscribeRequest::getMethod(),
+            'method' => SubscribeRequest::getMethod(),
             'id' => 'test-request-'.uniqid(),
             'params' => [
                 'uri' => $uri,

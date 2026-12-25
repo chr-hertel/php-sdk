@@ -13,7 +13,7 @@ namespace Mcp\Tests\Unit\Server\Handler\Request;
 
 use Mcp\Schema\Enum\LoggingLevel;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\Request\SetLogLevelRequest;
+use Mcp\Schema\Request\SetLevelRequest;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Handler\Request\SetLogLevelHandler;
 use Mcp\Server\Protocol;
@@ -55,16 +55,15 @@ class SetLogLevelHandlerTest extends TestCase
                 ->with(Protocol::SESSION_LOGGING_LEVEL, $level->value);
 
             $response = $handler->handle($request, $session);
-            $this->assertEquals($request->getId(), $response->id);
-            $this->assertInstanceOf(EmptyResult::class, $response->result);
+            $this->assertInstanceOf(EmptyResult::class, $response);
         }
     }
 
-    private function createSetLogLevelRequest(LoggingLevel $level): SetLogLevelRequest
+    private function createSetLogLevelRequest(LoggingLevel $level): SetLevelRequest
     {
-        return SetLogLevelRequest::fromArray([
+        return SetLevelRequest::fromArray([
             'jsonrpc' => '2.0',
-            'method' => SetLogLevelRequest::getMethod(),
+            'method' => SetLevelRequest::getMethod(),
             'id' => 'test-request-'.uniqid(),
             'params' => [
                 'level' => $level->value,

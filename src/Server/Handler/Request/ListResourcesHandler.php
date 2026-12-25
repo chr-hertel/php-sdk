@@ -12,7 +12,6 @@
 namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\ListResourcesRequest;
 use Mcp\Schema\Result\ListResourcesResult;
 use Mcp\Server\Capability\RegistryInterface;
@@ -38,19 +37,14 @@ final class ListResourcesHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<ListResourcesResult>
-     *
      * @throws InvalidCursorException
      */
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): ListResourcesResult
     {
         \assert($request instanceof ListResourcesRequest);
 
         $page = $this->registry->getResources($this->pageSize, $request->cursor);
 
-        return new Response(
-            $request->getId(),
-            new ListResourcesResult($page->references, $page->nextCursor),
-        );
+        return new ListResourcesResult(array_values($page->references), $page->nextCursor);
     }
 }

@@ -11,6 +11,12 @@
 
 namespace Mcp\Tests\Unit\Schema\Extension;
 
+use Mcp\Schema\Capability\ElicitationCapability;
+use Mcp\Schema\Capability\PromptsCapability;
+use Mcp\Schema\Capability\ResourcesCapability;
+use Mcp\Schema\Capability\RootsCapability;
+use Mcp\Schema\Capability\SamplingCapability;
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Extension\Apps\McpApps;
 use Mcp\Schema\ServerCapabilities;
@@ -25,8 +31,8 @@ class CapabilitiesExtensionsTest extends TestCase
         ];
 
         $caps = new ServerCapabilities(
-            tools: true,
-            resources: true,
+            tools: new ToolsCapability(),
+            resources: new ResourcesCapability(),
             extensions: $extensions,
         );
 
@@ -43,25 +49,24 @@ class CapabilitiesExtensionsTest extends TestCase
     public function testServerCapabilitiesJsonSerializeWithExtensions(): void
     {
         $caps = new ServerCapabilities(
-            tools: true,
-            resources: true,
-            prompts: false,
+            tools: new ToolsCapability(),
+            resources: new ResourcesCapability(),
             extensions: [
                 McpApps::EXTENSION_ID => (new McpApps())->getCapabilities(),
             ],
         );
 
-        $json = $caps->jsonSerialize();
+        $json = (array) $caps->jsonSerialize();
 
         $this->assertArrayHasKey('extensions', $json);
         $extensions = $json['extensions'] ?? null;
         $this->assertNotNull($extensions);
-        $this->assertObjectHasProperty(McpApps::EXTENSION_ID, $extensions);
+        $this->assertArrayHasKey(McpApps::EXTENSION_ID, (array) $extensions);
     }
 
     public function testServerCapabilitiesSerializeSettinglessExtensionAsObject(): void
     {
-        $caps = new ServerCapabilities(tools: true, extensions: ['acme/thing' => []]);
+        $caps = new ServerCapabilities(tools: new ToolsCapability(), extensions: ['acme/thing' => []]);
 
         $json = json_encode($caps->jsonSerialize(), \JSON_UNESCAPED_SLASHES);
 
@@ -70,7 +75,7 @@ class CapabilitiesExtensionsTest extends TestCase
 
     public function testClientCapabilitiesSerializeSettinglessExtensionAsObject(): void
     {
-        $caps = new ClientCapabilities(elicitation: true, extensions: ['acme/thing' => []]);
+        $caps = new ClientCapabilities(elicitation: new ElicitationCapability(), extensions: ['acme/thing' => []]);
 
         $json = json_encode($caps->jsonSerialize(), \JSON_UNESCAPED_SLASHES);
 
@@ -79,9 +84,9 @@ class CapabilitiesExtensionsTest extends TestCase
 
     public function testServerCapabilitiesJsonSerializeWithoutExtensions(): void
     {
-        $caps = new ServerCapabilities(tools: true);
+        $caps = new ServerCapabilities(tools: new ToolsCapability());
 
-        $json = $caps->jsonSerialize();
+        $json = (array) $caps->jsonSerialize();
 
         $this->assertArrayNotHasKey('extensions', $json);
     }
@@ -97,7 +102,7 @@ class CapabilitiesExtensionsTest extends TestCase
 
         $caps = ServerCapabilities::fromArray($data);
 
-        $this->assertTrue($caps->tools);
+        $this->assertNotNull($caps->tools);
         $this->assertNotNull($caps->extensions);
         $this->assertArrayHasKey(McpApps::EXTENSION_ID, $caps->extensions);
         $this->assertSame(['text/html;profile=mcp-app'], $caps->extensions[McpApps::EXTENSION_ID]['mimeTypes']);
@@ -112,7 +117,6 @@ class CapabilitiesExtensionsTest extends TestCase
 
     public function testServerCapabilitiesFromArrayRejectsNonArrayExtensions(): void
     {
-        // @phpstan-ignore-next-line — intentionally malformed payload
         $caps = ServerCapabilities::fromArray(['tools' => new \stdClass(), 'extensions' => 'not-an-array']);
 
         $this->assertNull($caps->extensions);
@@ -121,7 +125,7 @@ class CapabilitiesExtensionsTest extends TestCase
     public function testServerCapabilitiesWithExtensionsMerges(): void
     {
         $caps = new ServerCapabilities(
-            tools: true,
+            tools: new ToolsCapability(),
             extensions: ['a' => ['x' => 1], 'b' => ['y' => 2]],
         );
 
@@ -135,11 +139,11 @@ class CapabilitiesExtensionsTest extends TestCase
 
     public function testClientCapabilitiesWithExtensionsMerges(): void
     {
-        $caps = new ClientCapabilities(elicitation: true, extensions: ['a' => ['x' => 1], 'b' => ['y' => 2]]);
+        $caps = new ClientCapabilities(elicitation: new ElicitationCapability(), extensions: ['a' => ['x' => 1], 'b' => ['y' => 2]]);
 
         $merged = $caps->withExtensions(['b' => ['y' => 99], 'c' => ['z' => 3]]);
 
-        $this->assertTrue($merged->elicitation);
+        $this->assertNotNull($merged->elicitation);
         $this->assertSame(['a' => ['x' => 1], 'b' => ['y' => 99], 'c' => ['z' => 3]], $merged->extensions);
         $this->assertSame(['a' => ['x' => 1], 'b' => ['y' => 2]], $caps->extensions, 'original is unchanged');
     }
@@ -172,27 +176,21 @@ class CapabilitiesExtensionsTest extends TestCase
             ],
         );
 
-        $json = $caps->jsonSerialize();
-        $this->assertIsArray($json);
+        $json = (array) $caps->jsonSerialize();
 
         $this->assertArrayHasKey('extensions', $json);
         $extensions = $json['extensions'] ?? null;
         $this->assertNotNull($extensions);
-        $this->assertObjectHasProperty(McpApps::EXTENSION_ID, $extensions);
+        $this->assertArrayHasKey(McpApps::EXTENSION_ID, (array) $extensions);
     }
 
     public function testClientCapabilitiesJsonSerializeWithoutExtensions(): void
     {
         $caps = new ClientCapabilities();
 
-        $json = $caps->jsonSerialize();
+        $json = (array) $caps->jsonSerialize();
 
-        // ClientCapabilities returns \stdClass when empty (so it serializes as `{}`, not `[]`).
-        if (\is_array($json)) {
-            $this->assertArrayNotHasKey('extensions', $json);
-        } else {
-            $this->assertObjectNotHasProperty('extensions', $json);
-        }
+        $this->assertArrayNotHasKey('extensions', $json);
     }
 
     public function testClientCapabilitiesFromArrayWithExtensions(): void
@@ -206,8 +204,8 @@ class CapabilitiesExtensionsTest extends TestCase
 
         $caps = ClientCapabilities::fromArray($data);
 
-        $this->assertTrue($caps->roots);
-        $this->assertTrue($caps->rootsListChanged);
+        $this->assertNotNull($caps->roots);
+        $this->assertTrue($caps->roots->listChanged);
         $this->assertNotNull($caps->extensions);
         $this->assertArrayHasKey(McpApps::EXTENSION_ID, $caps->extensions);
     }
@@ -221,7 +219,6 @@ class CapabilitiesExtensionsTest extends TestCase
 
     public function testClientCapabilitiesFromArrayRejectsNonArrayExtensions(): void
     {
-        // @phpstan-ignore-next-line — intentionally malformed payload
         $caps = ClientCapabilities::fromArray(['roots' => ['listChanged' => true], 'extensions' => 'not-an-array']);
 
         $this->assertNull($caps->extensions);
@@ -230,38 +227,30 @@ class CapabilitiesExtensionsTest extends TestCase
     public function testBackwardCompatibilityServerCapabilities(): void
     {
         $caps = new ServerCapabilities(
-            tools: true,
-            toolsListChanged: false,
-            resources: true,
-            resourcesSubscribe: false,
-            resourcesListChanged: false,
-            prompts: true,
-            promptsListChanged: false,
-            logging: false,
-            completions: false,
+            tools: new ToolsCapability(),
+            resources: new ResourcesCapability(),
+            prompts: new PromptsCapability(),
             experimental: null,
         );
 
         $this->assertNull($caps->extensions);
 
-        $json = $caps->jsonSerialize();
+        $json = (array) $caps->jsonSerialize();
         $this->assertArrayNotHasKey('extensions', $json);
     }
 
     public function testBackwardCompatibilityClientCapabilities(): void
     {
         $caps = new ClientCapabilities(
-            roots: true,
-            rootsListChanged: true,
-            sampling: true,
-            elicitation: true,
+            roots: new RootsCapability(listChanged: true),
+            sampling: new SamplingCapability(),
+            elicitation: new ElicitationCapability(),
             experimental: null,
         );
 
         $this->assertNull($caps->extensions);
 
-        $json = $caps->jsonSerialize();
-        $this->assertIsArray($json);
+        $json = (array) $caps->jsonSerialize();
         $this->assertArrayNotHasKey('extensions', $json);
     }
 }

@@ -16,7 +16,6 @@ use Mcp\Schema\Content\TextResourceContents;
 use Mcp\Schema\Enum\CacheScope;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\ReadResourceRequest;
 use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\Result\ReadResourceResult;
@@ -92,9 +91,7 @@ class ReadResourceHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandleResourceReadWithBlobContent(): void
@@ -132,8 +129,7 @@ class ReadResourceHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandleResourceReadWithMultipleContents(): void
@@ -176,8 +172,7 @@ class ReadResourceHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandleResourceNotFoundExceptionReturnsSpecificError(): void
@@ -200,7 +195,6 @@ class ReadResourceHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::RESOURCE_NOT_FOUND, $response->code);
         $this->assertEquals('Resource not found for uri: "'.$uri.'".', $response->message);
     }
@@ -225,7 +219,6 @@ class ReadResourceHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INTERNAL_ERROR, $response->code);
         $this->assertEquals('Failed to read resource: corrupted data', $response->message);
     }
@@ -250,7 +243,6 @@ class ReadResourceHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INTERNAL_ERROR, $response->code);
         $this->assertEquals('Error while reading resource', $response->message);
     }
@@ -264,7 +256,6 @@ class ReadResourceHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INVALID_PARAMS, $response->code);
         $this->assertEquals('Cannot cast value to integer.', $response->message);
     }
@@ -326,8 +317,7 @@ class ReadResourceHandlerTest extends TestCase
 
             $response = $this->handler->handle($request, $this->session);
 
-            $this->assertInstanceOf(Response::class, $response);
-            $this->assertEquals($expectedResult, $response->result);
+            $this->assertEquals($expectedResult, $response);
 
             // Reset the mock for next iteration
             $this->registry = $this->createMock(RegistryInterface::class);
@@ -371,8 +361,7 @@ class ReadResourceHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandleResourceReadWithDifferentMimeTypes(): void
@@ -433,8 +422,7 @@ class ReadResourceHandlerTest extends TestCase
 
             $response = $this->handler->handle($request, $this->session);
 
-            $this->assertInstanceOf(Response::class, $response);
-            $this->assertEquals($expectedResult, $response->result);
+            $this->assertEquals($expectedResult, $response);
 
             // Reset the mock for next iteration
             $this->registry = $this->createMock(RegistryInterface::class);
@@ -473,12 +461,10 @@ class ReadResourceHandlerTest extends TestCase
         $handshake = $this->handler->handle($this->createReadResourceRequest('file://a'), $this->session);
         $modern = $this->handler->handle($this->createReadResourceRequest('file://a'), $this->session);
 
-        $this->assertInstanceOf(Response::class, $handshake);
-        $this->assertInstanceOf(ReadResourceResult::class, $handshake->result);
-        $this->assertNull($handshake->result->ttlMs);
-        $this->assertNull($handshake->result->cacheScope);
-        $this->assertInstanceOf(Response::class, $modern);
-        $this->assertSame($result, $modern->result);
+        $this->assertInstanceOf(ReadResourceResult::class, $handshake);
+        $this->assertNull($handshake->ttlMs);
+        $this->assertNull($handshake->cacheScope);
+        $this->assertSame($result, $modern);
     }
 
     private function createReadResourceRequest(string $uri): ReadResourceRequest

@@ -27,6 +27,7 @@ use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\ElicitationCallbackInterface;
 use Mcp\Client\Handler\Request\ElicitationRequestHandler;
 use Mcp\Client\Transport\StdioTransport;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Elicitation\AbstractSchemaDefinition;
@@ -129,7 +130,7 @@ $client = Client::builder()
     ->setClientInfo('STDIO Elicitation Test', '1.0.0')
     ->setInitTimeout(30)
     ->setRequestTimeout(120)
-    ->setCapabilities(new ClientCapabilities(elicitation: true))
+    ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()))
     ->addRequestHandler($elicitationRequestHandler)
     ->build();
 

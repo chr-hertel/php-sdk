@@ -17,6 +17,7 @@ use Mcp\Schema\Elicitation\StringSchemaDefinition;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Result\CallToolResult;
@@ -43,7 +44,7 @@ final class InputRequiredShimTest extends TestCase
     #[TestDox('a handler that asks for nothing is handed straight back')]
     public function testPassesThroughAResultThatIsNotAnAsk(): void
     {
-        $handler = self::handler(static fn (): Response => new Response(1, new CallToolResult([new TextContent('done')])));
+        $handler = self::handler(static fn (): ResultInterface => new CallToolResult([new TextContent('done')]));
         $expected = $handler->handle(self::request(), self::session());
 
         $answer = $this->drive($handler, $expected, self::session());
@@ -55,15 +56,15 @@ final class InputRequiredShimTest extends TestCase
     public function testOneRoundTrip(): void
     {
         $entries = 0;
-        $handler = self::handler(static function (Request $request, SessionInterface $session) use (&$entries): Response {
+        $handler = self::handler(static function (Request $request, SessionInterface $session) use (&$entries): ResultInterface {
             ++$entries;
             $answer = self::inputContext($session)?->elicitResult('who');
 
             if (null === $answer) {
-                return new Response(1, new InputRequiredResult(['who' => self::ask()]));
+                return new InputRequiredResult(['who' => self::ask()]);
             }
 
-            return new Response(1, new CallToolResult([new TextContent('Hello, '.($answer->content['name'] ?? '?').'!')]));
+            return new CallToolResult([new TextContent('Hello, '.($answer->content['name'] ?? '?').'!')]);
         });
 
         $answer = $this->drive($handler, $handler->handle(self::request(), $session = self::session()), $session, [
@@ -77,14 +78,14 @@ final class InputRequiredShimTest extends TestCase
     #[TestDox('a client that declines is an answer, and the handler decides what it means')]
     public function testDeclineReachesTheHandler(): void
     {
-        $handler = self::handler(static function (Request $request, SessionInterface $session): Response {
+        $handler = self::handler(static function (Request $request, SessionInterface $session): ResultInterface {
             $answer = self::inputContext($session)?->elicitResult('who');
 
             if (null === $answer) {
-                return new Response(1, new InputRequiredResult(['who' => self::ask()]));
+                return new InputRequiredResult(['who' => self::ask()]);
             }
 
-            return new Response(1, new CallToolResult([new TextContent($answer->isDeclined() ? 'declined' : 'accepted')]));
+            return new CallToolResult([new TextContent($answer->isDeclined() ? 'declined' : 'accepted')]);
         });
 
         $answer = $this->drive($handler, $handler->handle(self::request(), $session = self::session()), $session, [
@@ -97,7 +98,7 @@ final class InputRequiredShimTest extends TestCase
     #[TestDox('a handler that never stops asking is failed rather than looped forever')]
     public function testRoundLimit(): void
     {
-        $handler = self::handler(static fn (): Response => new Response(1, new InputRequiredResult(['who' => self::ask()])));
+        $handler = self::handler(static fn (): ResultInterface => new InputRequiredResult(['who' => self::ask()]));
 
         $answer = $this->drive(
             $handler,
@@ -114,7 +115,7 @@ final class InputRequiredShimTest extends TestCase
     #[TestDox('an ask the client never declared it could answer is refused, and nothing is sent')]
     public function testUndeclaredCapabilityIsRefused(): void
     {
-        $handler = self::handler(static fn (): Response => new Response(1, new InputRequiredResult(['who' => self::ask()])));
+        $handler = self::handler(static fn (): ResultInterface => new InputRequiredResult(['who' => self::ask()]));
 
         // No `elicitation` in the session's declared capabilities.
         $session = self::session(declares: []);
@@ -129,23 +130,20 @@ final class InputRequiredShimTest extends TestCase
      * Runs the shim the way the transport does: inside a fiber, answering each
      * suspension with the next queued client response.
      *
-     * @param RequestHandlerInterface<mixed> $handler
-     * @param Response<mixed>|Error          $first
-     * @param list<Response<mixed>|Error>    $answers
-     *
-     * @return Response<mixed>|Error
+     * @param RequestHandlerInterface<ResultInterface> $handler
+     * @param list<Response<mixed>|Error>              $answers
      */
     private function drive(
         RequestHandlerInterface $handler,
-        Response|Error $first,
+        ResultInterface|Error $first,
         SessionInterface $session,
         array $answers = [],
         ?InputRequiredShim $shim = null,
-    ): Response|Error {
+    ): ResultInterface|Error {
         $shim ??= new InputRequiredShim();
         $request = self::request();
 
-        $fiber = new \Fiber(static fn (): Response|Error => $shim->fulfill($first, $handler, $request, $session, null));
+        $fiber = new \Fiber(static fn (): ResultInterface|Error => $shim->fulfill($first, $handler, $request, $session, null));
 
         $suspended = $fiber->start();
 
@@ -156,7 +154,7 @@ final class InputRequiredShimTest extends TestCase
             $suspended = $fiber->resume(array_shift($answers));
         }
 
-        /** @var Response<mixed>|Error $return */
+        /** @var ResultInterface|Error $return */
         $return = $fiber->getReturn();
 
         return $return;
@@ -191,9 +189,9 @@ final class InputRequiredShimTest extends TestCase
     }
 
     /**
-     * @param \Closure(Request, SessionInterface): (Response<mixed>|Error) $handle
+     * @param \Closure(Request, SessionInterface): (ResultInterface|Error) $handle
      *
-     * @return RequestHandlerInterface<mixed>
+     * @return RequestHandlerInterface<ResultInterface>
      */
     private static function handler(\Closure $handle): RequestHandlerInterface
     {
@@ -207,21 +205,17 @@ final class InputRequiredShimTest extends TestCase
                 return true;
             }
 
-            public function handle(Request $request, SessionInterface $session): Response|Error
+            public function handle(Request $request, SessionInterface $session): ResultInterface|Error
             {
                 return ($this->handle)($request, $session);
             }
         };
     }
 
-    /**
-     * @param Response<mixed>|Error $result
-     */
-    private static function text(Response|Error $result): string
+    private static function text(ResultInterface|Error $result): string
     {
-        self::assertInstanceOf(Response::class, $result);
-        self::assertInstanceOf(CallToolResult::class, $result->result);
-        $first = $result->result->content[0] ?? null;
+        self::assertInstanceOf(CallToolResult::class, $result);
+        $first = $result->content[0] ?? null;
         self::assertInstanceOf(TextContent::class, $first);
 
         return $first->text;

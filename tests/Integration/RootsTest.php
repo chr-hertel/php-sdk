@@ -14,6 +14,7 @@ namespace Mcp\Tests\Integration;
 use Mcp\Client\Builder as ClientBuilder;
 use Mcp\Client\Handler\Request\ListRootsRequestHandler;
 use Mcp\Client\Handler\Request\RootsCallbackInterface;
+use Mcp\Schema\Capability\RootsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ProtocolVersion;
@@ -120,7 +121,7 @@ final class RootsTest extends IntegrationTestCase
         };
 
         return $builder
-            ->setCapabilities(new ClientCapabilities(roots: true, rootsListChanged: true))
+            ->setCapabilities(new ClientCapabilities(roots: new RootsCapability(listChanged: true)))
             ->addRequestHandler(new ListRootsRequestHandler($callback));
     }
 }

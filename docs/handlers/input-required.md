@@ -217,7 +217,7 @@ They can return `true` there, but `sample()` and `listRoots()` still fail (see b
 internal error (`-32603`). The error happens outside your handler, so a `try`/`catch` around
 the call never runs. To sample or list roots on that revision,
 [return the ask](#returning-the-ask) as an `InputRequiredResult` with a
-`CreateSamplingMessageRequest` or `ListRootsRequest`, and read the answer with
+`CreateMessageRequest` or `ListRootsRequest`, and read the answer with
 `samplingResult()` or `rootsResult()`. `elicit()` and `elicitUrl()` are unaffected: the SDK
 turns them into such an ask for you.
 

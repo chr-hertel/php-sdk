@@ -5,6 +5,7 @@
 /docs export-ignore
 /examples export-ignore
 /tests export-ignore
+/tools export-ignore
 /src/*/composer.json export-ignore
 /src/*/README.md export-ignore
 /src/*/LICENSE export-ignore

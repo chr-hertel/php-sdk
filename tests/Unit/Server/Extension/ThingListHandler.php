@@ -12,7 +12,7 @@
 namespace Mcp\Tests\Unit\Server\Extension;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Server\Handler\Request\RequestHandlerInterface;
 use Mcp\Server\Session\SessionInterface;
 
@@ -26,8 +26,8 @@ final class ThingListHandler implements RequestHandlerInterface
         return $request instanceof ThingListRequest;
     }
 
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): ResultInterface
     {
-        return new Response($request->getId(), new ThingListResult(['a', 'b']));
+        return new ThingListResult(['a', 'b']);
     }
 }

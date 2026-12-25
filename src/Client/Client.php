@@ -19,6 +19,8 @@ use Mcp\Client\Exception\RequestCancelledException;
 use Mcp\Client\Exception\RequestException;
 use Mcp\Client\Exception\RuntimeException;
 use Mcp\Client\Transport\TransportInterface;
+use Mcp\Schema\CompletionArgument;
+use Mcp\Schema\CompletionContext;
 use Mcp\Schema\Enum\LoggingLevel;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Exception\ExceptionInterface;
@@ -29,7 +31,7 @@ use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Notification\RootsListChangedNotification;
 use Mcp\Schema\PromptReference;
 use Mcp\Schema\Request\CallToolRequest;
-use Mcp\Schema\Request\CompletionCompleteRequest;
+use Mcp\Schema\Request\CompleteRequest;
 use Mcp\Schema\Request\DiscoverRequest;
 use Mcp\Schema\Request\GetPromptRequest;
 use Mcp\Schema\Request\ListPromptsRequest;
@@ -38,10 +40,10 @@ use Mcp\Schema\Request\ListResourceTemplatesRequest;
 use Mcp\Schema\Request\ListToolsRequest;
 use Mcp\Schema\Request\PingRequest;
 use Mcp\Schema\Request\ReadResourceRequest;
-use Mcp\Schema\Request\SetLogLevelRequest;
-use Mcp\Schema\ResourceReference;
+use Mcp\Schema\Request\SetLevelRequest;
+use Mcp\Schema\ResourceTemplateReference;
 use Mcp\Schema\Result\CallToolResult;
-use Mcp\Schema\Result\CompletionCompleteResult;
+use Mcp\Schema\Result\CompleteResult;
 use Mcp\Schema\Result\GetPromptResult;
 use Mcp\Schema\Result\ListPromptsResult;
 use Mcp\Schema\Result\ListResourcesResult;
@@ -340,18 +342,23 @@ class Client
     /**
      * Request completion suggestions for a prompt or resource argument.
      *
-     * @param PromptReference|ResourceReference  $ref      The prompt or resource reference
-     * @param array{name: string, value: string} $argument The argument to complete
+     * @param PromptReference|ResourceTemplateReference             $ref      The prompt or resource reference
+     * @param CompletionArgument|array{name: string, value: string} $argument The argument to complete
+     * @param CompletionContext|null                                $context  The arguments that are known already
      *
      * @throws AuthorizationException|RequestException|ConnectionException|InvalidArgumentException
      */
-    public function complete(PromptReference|ResourceReference $ref, array $argument): CompletionCompleteResult
+    public function complete(PromptReference|ResourceTemplateReference $ref, CompletionArgument|array $argument, ?CompletionContext $context = null): CompleteResult
     {
-        $request = new CompletionCompleteRequest($ref, $argument);
+        if (\is_array($argument)) {
+            $argument = new CompletionArgument($argument['name'], $argument['value']);
+        }
+
+        $request = new CompleteRequest($ref, $argument, $context);
 
         $response = $this->sendRequest($request);
 
-        return CompletionCompleteResult::fromArray($response->result);
+        return CompleteResult::fromArray($response->result);
     }
 
     /**
@@ -369,7 +376,7 @@ class Client
             return;
         }
 
-        $request = new SetLogLevelRequest($level);
+        $request = new SetLevelRequest($level);
 
         $this->sendRequest($request);
     }
@@ -385,8 +392,8 @@ class Client
      */
     public function sendRootsListChanged(): void
     {
-        if (true !== $this->config->capabilities->rootsListChanged) {
-            throw new RuntimeException('Cannot send a "roots/list_changed" notification without advertising the "roots.listChanged" capability. Build the client with new ClientCapabilities(roots: true, rootsListChanged: true).');
+        if (true !== $this->config->capabilities->roots?->listChanged) {
+            throw new RuntimeException('Cannot send a "roots/list_changed" notification without advertising the "roots.listChanged" capability. Build the client with new ClientCapabilities(roots: new RootsCapability(listChanged: true)).');
         }
 
         if (!$this->isConnected()) {

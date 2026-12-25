@@ -11,22 +11,21 @@
 
 namespace Mcp\Schema\Request;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Request;
 
 /**
  * Sent from the client to request a list of prompts and prompt templates the server has.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  */
 final class ListPromptsRequest extends Request
 {
-    /**
-     * If provided, the server should return results starting after this cursor.
-     *
-     * @param string|null $cursor an opaque token representing the current pagination position
-     */
     public function __construct(
+        /**
+         * An opaque token representing the current pagination position.
+         * If provided, the server should return results starting after this cursor.
+         */
         public readonly ?string $cursor = null,
     ) {
     }
@@ -38,23 +37,26 @@ final class ListPromptsRequest extends Request
 
     protected static function fromParams(?array $params): static
     {
-        if (isset($params['cursor']) && !\is_string($params['cursor'])) {
-            throw new InvalidArgumentException('Invalid "cursor" parameter for prompts/list.');
-        }
+        $params ??= [];
 
-        return new self($params['cursor'] ?? null);
+        return new self(
+            cursor: isset($params['cursor']) ? Data::string($params['cursor'], 'cursor', 'prompts/list params') : null,
+        );
     }
 
     /**
-     * @return array{cursor:string}|null
+     * @return array{
+     *     cursor?: string,
+     * }|null
      */
     protected function getParams(): ?array
     {
-        $params = [];
+        $data = [];
+
         if (null !== $this->cursor) {
-            $params['cursor'] = $this->cursor;
+            $data['cursor'] = $this->cursor;
         }
 
-        return $params ?: null;
+        return [] === $data ? null : $data;
     }
 }

@@ -48,7 +48,7 @@ class ToolTest extends TestCase
      */
     public static function serializationKeyOrderProvider(): iterable
     {
-        yield 'with title' => ['Friendly Title', ['name', 'title', 'inputSchema']];
+        yield 'with title' => ['Friendly Title', ['name', 'inputSchema', 'title']];
         yield 'without title' => [null, ['name', 'inputSchema']];
     }
 
@@ -385,7 +385,6 @@ class ToolTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        /* @phpstan-ignore argument.type */
         ToolExecution::fromArray(['taskSupport' => 'sometimes']);
     }
 }

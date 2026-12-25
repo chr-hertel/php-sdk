@@ -26,14 +26,14 @@ final class GetPromptRequestTest extends TestCase
         );
     }
 
-    public function testJsonSerializationOmitsEmptyArguments(): void
+    public function testEmptyArgumentsAreAnObject(): void
     {
         // `[]` would encode as a JSON array, which servers validating against
         // the spec's `arguments` object reject.
         $request = (new GetPromptRequest('greet', []))->withId(1);
 
         $this->assertSame(
-            '{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"greet"}}',
+            '{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"greet","arguments":{}}}',
             json_encode($request, \JSON_UNESCAPED_SLASHES),
         );
     }

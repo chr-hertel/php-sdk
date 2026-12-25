@@ -338,6 +338,9 @@ jobs:
       - name: PHPStan
         run: vendor/bin/phpstan analyse
 
+      - name: Generated schema classes
+        run: make schema-check
+
       - name: Package boundaries
         run: vendor/bin/deptrac analyse
 

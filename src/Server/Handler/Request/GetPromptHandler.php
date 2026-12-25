@@ -13,7 +13,7 @@ namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\GetPromptRequest;
 use Mcp\Schema\Result\GetPromptResult;
 use Mcp\Schema\Result\InputRequiredResult;
@@ -48,9 +48,9 @@ final class GetPromptHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<GetPromptResult|InputRequiredResult>|Error
+     * @return GetPromptResult|InputRequiredResult|Error
      */
-    public function handle(Request $request, SessionInterface $session): Response|Error
+    public function handle(Request $request, SessionInterface $session): ResultInterface|Error
     {
         \assert($request instanceof GetPromptRequest);
 
@@ -67,12 +67,12 @@ final class GetPromptHandler implements RequestHandlerInterface
 
             // An ask is a result in its own right, not prompt content.
             if ($result instanceof InputRequiredResult) {
-                return new Response($request->getId(), $result);
+                return $result;
             }
 
             $formatted = $reference->formatResult($result);
 
-            return new Response($request->getId(), new GetPromptResult($formatted));
+            return new GetPromptResult($formatted);
         } catch (MissingRequiredClientCapabilityException $e) {
             // Not a handler failure — the request was unservable, and the client
             // needs to retry declaring the capability. Rendered as -32021.
@@ -82,23 +82,23 @@ final class GetPromptHandler implements RequestHandlerInterface
         } catch (PromptGetException $e) {
             $this->logger->error(\sprintf('Error while handling prompt "%s": "%s".', $promptName, $e->getMessage()), ['exception' => $e]);
 
-            return Error::forInternalError($e->getMessage(), $request->getId());
+            return Error::forInternalError($e->getMessage());
         } catch (PromptNotFoundException $e) {
             $this->logger->error('Prompt not found', ['prompt_name' => $promptName, 'exception' => $e]);
 
             // An unknown prompt name is a bad parameter, not a missing
             // resource: -32002 was never the code for this.
-            return Error::forInvalidParams($e->getMessage(), $request->getId());
+            return Error::forInvalidParams($e->getMessage());
         } catch (\Throwable $e) {
             if ($e instanceof RegistryException && $e->isInvalidParams()) {
                 $this->logger->warning('Invalid arguments for prompt', ['prompt_name' => $promptName, 'exception' => $e]);
 
-                return Error::forInvalidParams($e->getMessage(), $request->getId());
+                return Error::forInvalidParams($e->getMessage());
             }
 
             $this->logger->error(\sprintf('Unexpected error while handling prompt "%s": "%s".', $promptName, $e->getMessage()), ['exception' => $e]);
 
-            return Error::forInternalError('Error while handling prompt', $request->getId());
+            return Error::forInternalError('Error while handling prompt');
         }
     }
 }

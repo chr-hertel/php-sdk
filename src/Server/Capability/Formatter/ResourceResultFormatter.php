@@ -33,7 +33,7 @@ final class ResourceResultFormatter
      * @param string|null $mimeType   the MIME type from the ResourceDefinition
      * @param mixed       $meta       optional metadata to include in the ResourceContents
      *
-     * @return ResourceContents[] array of ResourceContents objects
+     * @return list<TextResourceContents|BlobResourceContents>
      *
      * @throws RuntimeException If the result cannot be formatted.
      *
@@ -50,7 +50,7 @@ final class ResourceResultFormatter
      */
     public function format(mixed $readResult, string $uri, ?string $mimeType = null, mixed $meta = null): array
     {
-        if ($readResult instanceof ResourceContents) {
+        if ($readResult instanceof TextResourceContents || $readResult instanceof BlobResourceContents) {
             return [$readResult];
         }
 
@@ -69,7 +69,7 @@ final class ResourceResultFormatter
             $hasEmbeddedResource = false;
 
             foreach ($readResult as $item) {
-                if ($item instanceof ResourceContents) {
+                if ($item instanceof TextResourceContents || $item instanceof BlobResourceContents) {
                     $hasResourceContents = true;
                     $allAreEmbeddedResource = false;
                 } elseif ($item instanceof EmbeddedResource) {
@@ -82,17 +82,17 @@ final class ResourceResultFormatter
             }
 
             if ($allAreResourceContents && $hasResourceContents) {
-                return $readResult;
+                return array_values($readResult);
             }
 
             if ($allAreEmbeddedResource && $hasEmbeddedResource) {
-                return array_map(static fn ($item) => $item->resource, $readResult);
+                return array_map(static fn ($item) => $item->resource, array_values($readResult));
             }
 
             if ($hasResourceContents || $hasEmbeddedResource) {
                 $result = [];
                 foreach ($readResult as $item) {
-                    if ($item instanceof ResourceContents) {
+                    if ($item instanceof TextResourceContents || $item instanceof BlobResourceContents) {
                         $result[] = $item;
                     } elseif ($item instanceof EmbeddedResource) {
                         $result[] = $item->resource;
@@ -180,7 +180,7 @@ final class ResourceResultFormatter
      * Text that is not valid UTF-8 cannot be sent as JSON, so it is sent as a blob with the same MIME
      * type instead of failing the whole read.
      */
-    private function textOrBlob(string $uri, string $mimeType, string $content, mixed $meta): ResourceContents
+    private function textOrBlob(string $uri, string $mimeType, string $content, mixed $meta): TextResourceContents|BlobResourceContents
     {
         if (1 !== preg_match('//u', $content)) {
             return new BlobResourceContents($uri, $mimeType, base64_encode($content), $meta);

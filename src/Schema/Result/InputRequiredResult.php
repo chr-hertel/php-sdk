@@ -13,7 +13,7 @@ namespace Mcp\Schema\Result;
 
 use Mcp\Schema\Exception\InvalidArgumentException;
 use Mcp\Schema\JsonRpc\ResultInterface;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
+use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Request\ListRootsRequest;
 
@@ -34,8 +34,8 @@ class InputRequiredResult implements ResultInterface
     public const RESULT_TYPE = 'input_required';
 
     /**
-     * @param array<string, ElicitRequest|CreateSamplingMessageRequest|ListRootsRequest> $inputRequests server-assigned keys, unique within this request
-     * @param string|null                                                                $requestState  opaque server context the client echoes back
+     * @param array<string, ElicitRequest|CreateMessageRequest|ListRootsRequest> $inputRequests server-assigned keys, unique within this request
+     * @param string|null                                                        $requestState  opaque server context the client echoes back
      */
     public function __construct(
         public readonly array $inputRequests = [],

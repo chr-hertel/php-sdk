@@ -19,16 +19,19 @@ use Mcp\Client\Handler\Request\RootsCallbackInterface;
 use Mcp\Client\Handler\Request\SamplingCallbackInterface;
 use Mcp\Client\Handler\Request\SamplingRequestHandler;
 use Mcp\Client\Transport\TransportInterface;
+use Mcp\Schema\Capability\ElicitationCapability;
+use Mcp\Schema\Capability\RootsCapability;
+use Mcp\Schema\Capability\SamplingCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ElicitAction;
 use Mcp\Schema\Enum\Role;
 use Mcp\Schema\PromptReference;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
+use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Request\ListRootsRequest;
-use Mcp\Schema\ResourceReference;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\ResourceTemplateReference;
+use Mcp\Schema\Result\CreateMessageResult;
 use Mcp\Schema\Result\ElicitResult;
 use Mcp\Schema\Result\InitializeResult;
 use Mcp\Schema\Result\ListRootsResult;
@@ -102,13 +105,13 @@ abstract class EverythingServerTestCase extends TestCase
             ->setClientInfo('php-sdk-interop', '1.0.0')
             ->setInitTimeout(self::TIMEOUT)
             ->setRequestTimeout(self::TIMEOUT)
-            ->setCapabilities(new ClientCapabilities(roots: true, rootsListChanged: true, sampling: true, elicitation: true))
+            ->setCapabilities(new ClientCapabilities(roots: new RootsCapability(listChanged: true), sampling: new SamplingCapability(), elicitation: new ElicitationCapability()))
             ->addRequestHandler(new SamplingRequestHandler(new class implements SamplingCallbackInterface {
-                public function __invoke(CreateSamplingMessageRequest $request): CreateSamplingMessageResult
+                public function __invoke(CreateMessageRequest $request): CreateMessageResult
                 {
                     EverythingServerTestCase::record($request);
 
-                    return new CreateSamplingMessageResult(Role::Assistant, new TextContent('A sampled answer.'), 'interop-model', 'endTurn');
+                    return new CreateMessageResult(Role::Assistant, new TextContent('A sampled answer.'), 'interop-model', 'endTurn');
                 }
             }))
             ->addRequestHandler(new ElicitationRequestHandler(new class implements ElicitationCallbackInterface {
@@ -168,7 +171,7 @@ abstract class EverythingServerTestCase extends TestCase
     /**
      * @internal called by the client's request handlers
      */
-    public static function record(CreateSamplingMessageRequest|ElicitRequest|ListRootsRequest $request): void
+    public static function record(CreateMessageRequest|ElicitRequest|ListRootsRequest $request): void
     {
         $message = self::decode($request);
 
@@ -379,7 +382,7 @@ abstract class EverythingServerTestCase extends TestCase
             'prompts_get-without_arguments' => $client->getPrompt('simple-prompt'),
             'prompts_get-with_arguments' => $client->getPrompt('args-prompt', ['city' => 'Berlin', 'state' => 'Berlin']),
             'completion_complete-prompt' => $client->complete(new PromptReference('completable-prompt'), ['name' => 'department', 'value' => 'E']),
-            'completion_complete-resource' => $client->complete(new ResourceReference('demo://resource/dynamic/text/{resourceId}'), ['name' => 'resourceId', 'value' => '1']),
+            'completion_complete-resource' => $client->complete(new ResourceTemplateReference('demo://resource/dynamic/text/{resourceId}'), ['name' => 'resourceId', 'value' => '1']),
             default => throw new \LogicException(\sprintf('Unknown scenario "%s".', $scenario)),
         };
     }

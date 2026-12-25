@@ -14,7 +14,7 @@ namespace Mcp\Example\Server\CustomMethodHandlers;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\Tool;
@@ -37,9 +37,9 @@ class CallToolRequestHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<CallToolResult>|Error
+     * @return CallToolResult|Error
      */
-    public function handle(Request $request, SessionInterface $session): Response|Error
+    public function handle(Request $request, SessionInterface $session): ResultInterface|Error
     {
         \assert($request instanceof CallToolRequest);
 
@@ -47,7 +47,7 @@ class CallToolRequestHandler implements RequestHandlerInterface
         $args = $request->arguments;
 
         if (!isset($this->toolDefinitions[$name])) {
-            return new Error($request->getId(), Error::METHOD_NOT_FOUND, \sprintf('Tool not found: %s', $name));
+            return new Error(null, Error::METHOD_NOT_FOUND, \sprintf('Tool not found: %s', $name));
         }
 
         try {
@@ -65,9 +65,9 @@ class CallToolRequestHandler implements RequestHandlerInterface
                     $result = [new TextContent('Unknown tool')];
             }
 
-            return new Response($request->getId(), new CallToolResult($result));
+            return new CallToolResult($result);
         } catch (\Throwable $e) {
-            return new Response($request->getId(), new CallToolResult([new TextContent('Tool execution failed')], true));
+            return new CallToolResult([new TextContent('Tool execution failed')], true);
         }
     }
 }

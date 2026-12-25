@@ -12,9 +12,14 @@
 namespace Mcp\Schema\Enum;
 
 /**
- * Action taken by the user in response to an elicitation request.
+ * The user action in response to the elicitation.
+ * - `"accept"`: User submitted the form/confirmed the action
+ * - `"decline"`: User explicitly declined the action
+ * - `"cancel"`: User dismissed without making an explicit choice.
  *
- * @author Johannes Wachter <johannes@sulu.io>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Since protocol revision 2025-06-18.
  */
 enum ElicitAction: string
 {

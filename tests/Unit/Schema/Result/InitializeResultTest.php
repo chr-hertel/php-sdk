@@ -20,21 +20,10 @@ use PHPUnit\Framework\TestCase;
 
 final class InitializeResultTest extends TestCase
 {
-    #[TestDox('offers the newest handshake revision when none is given')]
-    public function testJsonSerializeDefaultsToLatestHandshakeVersion(): void
-    {
-        $result = new InitializeResult(new ServerCapabilities(), new Implementation('server', '1.0.0'));
-
-        $protocolVersion = $result->jsonSerialize()['protocolVersion'];
-
-        $this->assertSame(ProtocolVersion::latestHandshake()->value, $protocolVersion);
-        $this->assertFalse(ProtocolVersion::from($protocolVersion)->isModern());
-    }
-
     #[TestDox('keeps an explicitly given revision')]
     public function testJsonSerializeKeepsExplicitVersion(): void
     {
-        $result = new InitializeResult(new ServerCapabilities(), new Implementation('server', '1.0.0'), protocolVersion: ProtocolVersion::V2024_11_05);
+        $result = new InitializeResult('2024-11-05', new ServerCapabilities(), new Implementation('server', '1.0.0'));
 
         $this->assertSame(ProtocolVersion::V2024_11_05->value, $result->jsonSerialize()['protocolVersion']);
     }

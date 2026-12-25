@@ -32,7 +32,7 @@ final class CompletionTest extends IntegrationTestCase
 
         $result = $client->complete(new PromptReference('book_seat'), ['name' => 'seat', 'value' => '12']);
 
-        $this->assertSame(['12A', '12B'], $result->values);
+        $this->assertSame(['12A', '12B'], $result->completion->values);
     }
 
     #[TestDox('an empty value offers every completion the provider knows')]
@@ -42,7 +42,7 @@ final class CompletionTest extends IntegrationTestCase
 
         $result = $client->complete(new PromptReference('book_seat'), ['name' => 'seat', 'value' => '']);
 
-        $this->assertSame(['12A', '12B', '14C'], $result->values);
+        $this->assertSame(['12A', '12B', '14C'], $result->completion->values);
     }
 
     #[TestDox('an argument the prompt does not declare completes to nothing')]
@@ -52,6 +52,6 @@ final class CompletionTest extends IntegrationTestCase
 
         $result = $client->complete(new PromptReference('book_seat'), ['name' => 'unknown', 'value' => '1']);
 
-        $this->assertSame([], $result->values);
+        $this->assertSame([], $result->completion->values);
     }
 }
