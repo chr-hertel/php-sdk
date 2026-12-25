@@ -13,7 +13,7 @@ namespace Mcp\Server\Stateless;
 
 use Mcp\Schema\Enum\ElicitationMode;
 use Mcp\Schema\JsonRpc\ResultInterface;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\Result\CreateMessageResult;
 use Mcp\Schema\Result\ElicitResult;
 use Mcp\Schema\Result\ListRootsResult;
 
@@ -60,15 +60,15 @@ final class InputContext
      */
     public function elicitResult(string $key, ElicitationMode $mode = ElicitationMode::Form): ?ElicitResult
     {
-        return $this->parse($key, static fn (array $data): ElicitResult => ElicitResult::fromArray($data, $mode));
+        return $this->parse($key, static fn (array $data): ElicitResult => ElicitResult::fromAnswer($data, $mode));
     }
 
     /**
      * The client's answer to a `sampling/createMessage` ask, typed.
      */
-    public function samplingResult(string $key): ?CreateSamplingMessageResult
+    public function samplingResult(string $key): ?CreateMessageResult
     {
-        return $this->parse($key, CreateSamplingMessageResult::fromArray(...));
+        return $this->parse($key, CreateMessageResult::fromArray(...));
     }
 
     /**

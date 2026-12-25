@@ -12,23 +12,23 @@
 namespace Mcp\Schema\Request;
 
 use Mcp\Schema\ClientCapabilities;
-use Mcp\Schema\Exception\InvalidArgumentException;
 use Mcp\Schema\Implementation;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Request;
 
 /**
  * This request is sent from the client to the server when it first connects, asking it to begin initialization.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Last part of protocol revision 2025-11-25.
  */
 final class InitializeRequest extends Request
 {
-    /**
-     * @param string             $protocolVersion The latest version of the Model Context Protocol that the client supports. The client MAY decide to support older versions as well.
-     * @param ClientCapabilities $capabilities    the capabilities of the client
-     * @param Implementation     $clientInfo      information about the client
-     */
     public function __construct(
+        /**
+         * The latest version of the Model Context Protocol that the client supports. The client MAY decide to support older versions as well.
+         */
         public readonly string $protocolVersion,
         public readonly ClientCapabilities $capabilities,
         public readonly Implementation $clientInfo,
@@ -42,25 +42,21 @@ final class InitializeRequest extends Request
 
     protected static function fromParams(?array $params): static
     {
-        if (!isset($params['protocolVersion']) || !\is_string($params['protocolVersion'])) {
-            throw new InvalidArgumentException('Missing or invalid "protocolVersion" parameter for initialize.');
-        }
+        $params ??= [];
 
-        if (!isset($params['capabilities']) || !\is_array($params['capabilities'])) {
-            throw new InvalidArgumentException('Missing or invalid "capabilities" parameter for initialize.');
-        }
-        $capabilities = ClientCapabilities::fromArray($params['capabilities']);
-
-        if (!isset($params['clientInfo']) || !\is_array($params['clientInfo'])) {
-            throw new InvalidArgumentException('Missing or invalid "clientInfo" parameter for initialize.');
-        }
-        $clientInfo = Implementation::fromArray($params['clientInfo']);
-
-        return new self($params['protocolVersion'], $capabilities, $clientInfo);
+        return new self(
+            protocolVersion: Data::string($params['protocolVersion'] ?? null, 'protocolVersion', 'initialize params'),
+            capabilities: ClientCapabilities::fromArray(Data::map($params['capabilities'] ?? null, 'capabilities', 'initialize params')),
+            clientInfo: Implementation::fromArray(Data::map($params['clientInfo'] ?? null, 'clientInfo', 'initialize params')),
+        );
     }
 
     /**
-     * @return array{protocolVersion: string, capabilities: ClientCapabilities, clientInfo: Implementation}
+     * @return array{
+     *     protocolVersion: string,
+     *     capabilities: ClientCapabilities,
+     *     clientInfo: Implementation,
+     * }
      */
     protected function getParams(): array
     {

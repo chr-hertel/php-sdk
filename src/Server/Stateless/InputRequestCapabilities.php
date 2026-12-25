@@ -11,10 +11,17 @@
 
 namespace Mcp\Server\Stateless;
 
+use Mcp\Schema\Capability\ElicitationCapability;
+use Mcp\Schema\Capability\ElicitationFormCapability;
+use Mcp\Schema\Capability\ElicitationUrlCapability;
+use Mcp\Schema\Capability\RootsCapability;
+use Mcp\Schema\Capability\SamplingCapability;
+use Mcp\Schema\Capability\SamplingContextCapability;
+use Mcp\Schema\Capability\SamplingToolsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Enum\ElicitationMode;
 use Mcp\Schema\Enum\SamplingContext;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
+use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Request\ListRootsRequest;
 use Mcp\Schema\Result\InputRequiredResult;
@@ -49,22 +56,22 @@ final class InputRequestCapabilities
 
         foreach ($result->inputRequests as $request) {
             if ($request instanceof ListRootsRequest) {
-                $roots = $roots || true !== $declared->roots;
+                $roots = $roots || null === $declared->roots;
 
                 continue;
             }
 
-            if ($request instanceof CreateSamplingMessageRequest) {
-                $sampling = $sampling || true !== $declared->sampling;
+            if ($request instanceof CreateMessageRequest) {
+                $sampling = $sampling || null === $declared->sampling;
 
                 if (null !== $request->tools || null !== $request->toolChoice) {
-                    $samplingTools = $samplingTools || true !== $declared->samplingTools;
+                    $samplingTools = $samplingTools || null === $declared->sampling?->tools;
                 }
 
                 // `none` is the default and needs nothing; the other two are
                 // deprecated values that only a declaring client understands.
-                if (null !== $request->includeContext && SamplingContext::NONE !== $request->includeContext) {
-                    $samplingContext = $samplingContext || true !== $declared->samplingContext;
+                if (null !== $request->includeContext && SamplingContext::None !== $request->includeContext) {
+                    $samplingContext = $samplingContext || null === $declared->sampling?->context;
                 }
 
                 continue;
@@ -72,9 +79,9 @@ final class InputRequestCapabilities
 
             if ($request instanceof ElicitRequest) {
                 if (ElicitationMode::Url === $request->mode) {
-                    $elicitationUrl = $elicitationUrl || true !== $declared->elicitationUrl;
+                    $elicitationUrl = $elicitationUrl || true !== $declared->elicitation?->supportsUrl();
                 } else {
-                    $elicitationForm = $elicitationForm || true !== $declared->elicitationForm;
+                    $elicitationForm = $elicitationForm || true !== $declared->elicitation?->supportsForm();
                 }
             }
         }
@@ -84,13 +91,9 @@ final class InputRequestCapabilities
         }
 
         return new ClientCapabilities(
-            roots: $roots,
-            sampling: $sampling ?: null,
-            elicitation: ($elicitationForm || $elicitationUrl) ?: null,
-            samplingContext: $samplingContext ?: null,
-            samplingTools: $samplingTools ?: null,
-            elicitationForm: $elicitationForm ?: null,
-            elicitationUrl: $elicitationUrl ?: null,
+            roots: $roots ? new RootsCapability() : null,
+            sampling: $sampling || $samplingTools || $samplingContext ? new SamplingCapability($samplingContext ? new SamplingContextCapability() : null, $samplingTools ? new SamplingToolsCapability() : null) : null,
+            elicitation: $elicitationForm || $elicitationUrl ? new ElicitationCapability($elicitationForm ? new ElicitationFormCapability() : null, $elicitationUrl ? new ElicitationUrlCapability() : null) : null,
         );
     }
 }

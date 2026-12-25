@@ -14,15 +14,14 @@ namespace Mcp\Schema\Request;
 use Mcp\Schema\JsonRpc\Request;
 
 /**
- * Asks a server what it is and what it speaks (SEP-2575).
+ * A request from the client asking the server to advertise its supported
+ * protocol versions, capabilities, and other metadata. Servers **MUST**
+ * implement `server/discover`. Clients **MAY** call it but are not required
+ * to — version negotiation can also happen inline via per-request `_meta`.
  *
- * The modern era's optional replacement for `initialize`: it reports rather
- * than negotiates, so a client MAY call it to learn the server's capabilities
- * up front, and MAY skip it and simply declare a revision on each request.
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @see \Mcp\Schema\Result\DiscoverResult
- *
- * @author Christopher Hertel <mail@christopher-hertel.de>
+ * Since protocol revision 2026-07-28.
  */
 final class DiscoverRequest extends Request
 {

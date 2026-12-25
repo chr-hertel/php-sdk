@@ -14,6 +14,7 @@ namespace Mcp\Tests\Integration;
 use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\RequestHandlerInterface;
 use Mcp\Client\Transport\HttpTransport;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ElicitAction;
@@ -110,7 +111,7 @@ abstract class DualEraExampleTestCase extends TestCase
         if ($elicitation) {
             $answers = static::ANSWERS;
 
-            $builder->setCapabilities(new ClientCapabilities(elicitation: true));
+            $builder->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()));
             $builder->addRequestHandler(new class($answers) implements RequestHandlerInterface {
                 /** @param array<string, mixed> $answers */
                 public function __construct(private readonly array $answers)

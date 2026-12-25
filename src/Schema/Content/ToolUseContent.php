@@ -11,73 +11,87 @@
 
 namespace Mcp\Schema\Content;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Behavior\ToolUseContentBehavior;
+use Mcp\Schema\Internal\Data;
 
 /**
  * A request from the assistant to call a tool.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
- *  Integrate with an LLM provider's API directly instead.
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Since protocol revision 2025-11-25.
+ *
+ * @final
+ *
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
  */
-final class ToolUseContent extends Content
+class ToolUseContent implements SamplingMessageContentBlock
 {
-    /**
-     * @param array<string, mixed>  $input
-     * @param ?array<string, mixed> $meta
-     */
+    use ToolUseContentBehavior;
+
+    public const TYPE = 'tool_use';
+
     public function __construct(
+        /**
+         * A unique identifier for this tool use.
+         *
+         * This ID is used to match tool results to their corresponding tool uses.
+         */
         public readonly string $id,
+        /**
+         * The name of the tool to call.
+         */
         public readonly string $name,
+        /**
+         * The arguments to pass to the tool, conforming to the tool's input schema.
+         *
+         * @var array<string, mixed>
+         */
         public readonly array $input,
+        /**
+         * Optional metadata about the tool use. Clients SHOULD preserve this field when
+         * including tool uses in subsequent sampling requests to enable caching optimizations.
+         *
+         * @var array<string, mixed>|null
+         */
         public readonly ?array $meta = null,
     ) {
-        if ([] !== $input && array_is_list($input)) {
-            throw new InvalidArgumentException('ToolUseContent "input" must be a map of argument names, not a list.');
-        }
-
-        parent::__construct('tool_use');
+        $this->validate();
     }
 
     /**
-     * @param array{id?: mixed, name?: mixed, input?: mixed, _meta?: mixed} $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (!isset($data['id']) || !\is_string($data['id'])) {
-            throw new InvalidArgumentException('Missing or invalid "id" in ToolUseContent data.');
-        }
-        if (!isset($data['name']) || !\is_string($data['name'])) {
-            throw new InvalidArgumentException('Missing or invalid "name" in ToolUseContent data.');
-        }
-        if (!isset($data['input']) || !\is_array($data['input'])) {
-            throw new InvalidArgumentException('Missing or invalid "input" in ToolUseContent data.');
-        }
-        if (isset($data['_meta']) && !\is_array($data['_meta'])) {
-            throw new InvalidArgumentException('Invalid "_meta" in ToolUseContent data.');
-        }
-
         return new self(
-            $data['id'],
-            $data['name'],
-            $data['input'],
-            $data['_meta'] ?? null,
+            id: Data::string($data['id'] ?? null, 'id', 'ToolUseContent data'),
+            name: Data::string($data['name'] ?? null, 'name', 'ToolUseContent data'),
+            input: Data::map($data['input'] ?? null, 'input', 'ToolUseContent data'),
+            meta: isset($data['_meta']) ? Data::map($data['_meta'], '_meta', 'ToolUseContent data') : null,
         );
     }
 
     /**
-     * @return array{type: 'tool_use', id: string, name: string, input: array<string, mixed>|\stdClass, _meta?: array<string, mixed>}
+     * @return array{
+     *     type: 'tool_use',
+     *     id: string,
+     *     name: string,
+     *     input: array<string, mixed>|\stdClass,
+     *     _meta?: array<string, mixed>|\stdClass,
+     * }
      */
     public function jsonSerialize(): array
     {
         $data = [
-            'type' => 'tool_use',
+            'type' => self::TYPE,
             'id' => $this->id,
             'name' => $this->name,
-            'input' => $this->input ?: new \stdClass(),
+            'input' => Data::object($this->input),
         ];
 
         if (null !== $this->meta) {
-            $data['_meta'] = $this->meta;
+            $data['_meta'] = Data::object($this->meta);
         }
 
         return $data;

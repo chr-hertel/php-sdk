@@ -50,7 +50,7 @@ final class ListResourcesHandler implements RequestHandlerInterface
 
         return new Response(
             $request->getId(),
-            new ListResourcesResult($page->references, $page->nextCursor),
+            new ListResourcesResult(array_values($page->references), $page->nextCursor),
         );
     }
 }

@@ -14,14 +14,16 @@ namespace Mcp\Tests\Integration;
 use Mcp\Client\Builder as ClientBuilder;
 use Mcp\Client\Handler\Request\SamplingCallbackInterface;
 use Mcp\Client\Handler\Request\SamplingRequestHandler;
+use Mcp\Schema\Capability\SamplingCapability;
+use Mcp\Schema\Capability\SamplingToolsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Content\ToolResultContent;
 use Mcp\Schema\Content\ToolUseContent;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Enum\Role;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\Request\CreateMessageRequest;
+use Mcp\Schema\Result\CreateMessageResult;
 use PHPUnit\Framework\Attributes\TestDox;
 
 /**
@@ -54,7 +56,7 @@ final class SamplingToolsTest extends IntegrationTestCase
     #[TestDox('the tools the server offered arrive at the client')]
     public function testToolsReachTheClient(): void
     {
-        /** @var \ArrayObject<int, CreateSamplingMessageRequest> $seen */
+        /** @var \ArrayObject<int, CreateMessageRequest> $seen */
         $seen = new \ArrayObject();
         $client = $this->connect('sampling_tools', $this->clientSamplingWithTools($seen));
 
@@ -63,13 +65,13 @@ final class SamplingToolsTest extends IntegrationTestCase
         $this->assertCount(2, $seen);
 
         $first = $seen[0];
-        $this->assertInstanceOf(CreateSamplingMessageRequest::class, $first);
+        $this->assertInstanceOf(CreateMessageRequest::class, $first);
         $this->assertNotNull($first->tools);
         $this->assertSame('get_weather', $first->tools[0]->name);
 
         // Second turn carries the assistant's tool use and the server's tool result.
         $second = $seen[1];
-        $this->assertInstanceOf(CreateSamplingMessageRequest::class, $second);
+        $this->assertInstanceOf(CreateMessageRequest::class, $second);
         $this->assertCount(3, $second->messages);
         $this->assertInstanceOf(ToolUseContent::class, $second->messages[1]->getContentBlocks()[0]);
         $toolResult = $second->messages[2]->getContentBlocks()[0];
@@ -81,7 +83,7 @@ final class SamplingToolsTest extends IntegrationTestCase
     public function testClientWithoutSamplingToolsIsNotOfferedTools(): void
     {
         $client = $this->connect('sampling_tools', $this->clientBuilder()
-            ->setCapabilities(new ClientCapabilities(sampling: true))
+            ->setCapabilities(new ClientCapabilities(sampling: new SamplingCapability()))
             ->addRequestHandler(new SamplingRequestHandler($this->neverCalled())));
 
         $result = $client->callTool('weather_report', ['city' => 'Paris']);
@@ -91,17 +93,17 @@ final class SamplingToolsTest extends IntegrationTestCase
     }
 
     /**
-     * @param \ArrayObject<int, CreateSamplingMessageRequest>|null $seen collects what the server asked for
+     * @param \ArrayObject<int, CreateMessageRequest>|null $seen collects what the server asked for
      */
     private function clientSamplingWithTools(?\ArrayObject $seen = null): ClientBuilder
     {
         $callback = new class($seen ?? new \ArrayObject()) implements SamplingCallbackInterface {
-            /** @param \ArrayObject<int, CreateSamplingMessageRequest> $seen */
+            /** @param \ArrayObject<int, CreateMessageRequest> $seen */
             public function __construct(private readonly \ArrayObject $seen)
             {
             }
 
-            public function __invoke(CreateSamplingMessageRequest $request): CreateSamplingMessageResult
+            public function __invoke(CreateMessageRequest $request): CreateMessageResult
             {
                 $this->seen[] = $request;
 
@@ -113,7 +115,7 @@ final class SamplingToolsTest extends IntegrationTestCase
 
                 // First turn: ask for the tool. Second: answer from its result.
                 if ([] === $answeredTools) {
-                    return new CreateSamplingMessageResult(
+                    return new CreateMessageResult(
                         Role::Assistant,
                         [new ToolUseContent('call-1', 'get_weather', ['city' => 'Paris'])],
                         'test-model',
@@ -125,7 +127,7 @@ final class SamplingToolsTest extends IntegrationTestCase
                 $text = $toolResult->content[0];
                 \assert($text instanceof TextContent);
 
-                return new CreateSamplingMessageResult(
+                return new CreateMessageResult(
                     Role::Assistant,
                     new TextContent(\sprintf('%s is the answer.', $text->text)),
                     'test-model',
@@ -135,14 +137,14 @@ final class SamplingToolsTest extends IntegrationTestCase
         };
 
         return $this->clientBuilder()
-            ->setCapabilities(new ClientCapabilities(sampling: true, samplingTools: true))
+            ->setCapabilities(new ClientCapabilities(sampling: new SamplingCapability(tools: new SamplingToolsCapability())))
             ->addRequestHandler(new SamplingRequestHandler($callback));
     }
 
     private function neverCalled(): SamplingCallbackInterface
     {
         return new class implements SamplingCallbackInterface {
-            public function __invoke(CreateSamplingMessageRequest $request): CreateSamplingMessageResult
+            public function __invoke(CreateMessageRequest $request): CreateMessageResult
             {
                 throw new \LogicException('The server must not sample a client that cannot use tools.');
             }

@@ -28,6 +28,7 @@ final class ReadResourceResultTest extends TestCase
         $first = new TextResourceContents('file://test', 'text/plain', 'first');
         $second = new TextResourceContents('file://test', 'text/plain', 'second');
 
+        /* @phpstan-ignore argument.type (deliberately not a list) */
         $result = new ReadResourceResult([$keys[0] => $first, $keys[1] => $second]);
 
         $this->assertSame([$first, $second], $result->jsonSerialize()['contents']);

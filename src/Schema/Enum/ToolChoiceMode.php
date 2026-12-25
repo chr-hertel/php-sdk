@@ -12,10 +12,16 @@
 namespace Mcp\Schema\Enum;
 
 /**
- * How the model may use the tools offered on a sampling request.
+ * Controls the tool use ability of the model:
+ * - `"auto"`: Model decides whether to use tools (default)
+ * - `"required"`: Model MUST use at least one tool before completing
+ * - `"none"`: Model MUST NOT use any tools.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
- *  Integrate with an LLM provider's API directly instead.
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Since protocol revision 2025-11-25.
+ *
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
  */
 enum ToolChoiceMode: string
 {

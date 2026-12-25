@@ -53,8 +53,8 @@ final class MessageFactory
         Schema\Notification\ToolListChangedNotification::class,
 
         Schema\Request\CallToolRequest::class,
-        Schema\Request\CompletionCompleteRequest::class,
-        Schema\Request\CreateSamplingMessageRequest::class,
+        Schema\Request\CompleteRequest::class,
+        Schema\Request\CreateMessageRequest::class,
         Schema\Request\ElicitRequest::class,
         Schema\Request\GetPromptRequest::class,
         Schema\Request\InitializeRequest::class,
@@ -65,9 +65,9 @@ final class MessageFactory
         Schema\Request\ListToolsRequest::class,
         Schema\Request\PingRequest::class,
         Schema\Request\ReadResourceRequest::class,
-        Schema\Request\ResourceSubscribeRequest::class,
-        Schema\Request\ResourceUnsubscribeRequest::class,
-        Schema\Request\SetLogLevelRequest::class,
+        Schema\Request\SubscribeRequest::class,
+        Schema\Request\UnsubscribeRequest::class,
+        Schema\Request\SetLevelRequest::class,
     ];
 
     /**

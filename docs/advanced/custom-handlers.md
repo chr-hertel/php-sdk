@@ -24,12 +24,14 @@ methods as many times as needed; handlers are collected in call order, and the w
 built-in defaults:
 
 ```php
+use Mcp\Schema\Capability\PromptsCapability;
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\ServerCapabilities;
 use Mcp\Server\Server;
 
 $server = Server::builder()
     // the SDK detects capabilities from registered elements, so declare what your handlers serve
-    ->setCapabilities(new ServerCapabilities(tools: true, resources: false, prompts: true))
+    ->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(), prompts: new PromptsCapability()))
     ->addRequestHandler(new CustomListToolsHandler())
     ->addRequestHandlers([
         new CustomCallToolHandler(),

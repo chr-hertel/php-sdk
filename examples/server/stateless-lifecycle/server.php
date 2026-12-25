@@ -12,6 +12,9 @@
 require_once dirname(__DIR__).'/bootstrap.php';
 chdir(__DIR__);
 
+use Mcp\Schema\Capability\LoggingCapability;
+use Mcp\Schema\Capability\ResourcesCapability;
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Elicitation\ElicitationSchema;
 use Mcp\Schema\Elicitation\StringSchemaDefinition;
@@ -69,7 +72,7 @@ $bus = new InMemoryNotificationBus();
 $server = Server::builder()
     ->setServerInfo('Stateless Lifecycle Demo', '1.0.0', title: 'Stateless Lifecycle Demo')
     ->setLogger(logger())
-    ->setCapabilities(new ServerCapabilities(tools: true, toolsListChanged: true, resources: true, logging: true))
+    ->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true), resources: new ResourcesCapability(), logging: new LoggingCapability()))
 
     // Only the handshake leg has anything to keep here: its clients open a
     // session and come back to it. The modern leg never mints one, so under

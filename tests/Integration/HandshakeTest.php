@@ -151,11 +151,11 @@ final class HandshakeTest extends IntegrationTestCase
 
         // The fixture registers no tools, resources or prompts.
         $this->assertNotNull($capabilities);
-        $this->assertTrue($capabilities->logging);
-        $this->assertTrue($capabilities->completions);
-        $this->assertFalse($capabilities->tools);
-        $this->assertFalse($capabilities->prompts);
-        $this->assertFalse($capabilities->resources);
+        $this->assertNotNull($capabilities->logging);
+        $this->assertNotNull($capabilities->completions);
+        $this->assertNull($capabilities->tools);
+        $this->assertNull($capabilities->prompts);
+        $this->assertNull($capabilities->resources);
     }
 
     #[TestDox('the server capabilities are unset before the handshake')]

@@ -94,6 +94,7 @@ final class CallToolResultTest extends TestCase
         $first = new TextContent('first');
         $second = new TextContent('second');
 
+        /* @phpstan-ignore argument.type (deliberately not a list) */
         $result = new CallToolResult([$keys[0] => $first, $keys[1] => $second]);
 
         $this->assertSame([$first, $second], $result->jsonSerialize()['content']);

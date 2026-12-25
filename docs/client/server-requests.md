@@ -21,6 +21,9 @@ three actions — accept (with the collected content), decline, or cancel:
 use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\ElicitationCallbackInterface;
 use Mcp\Client\Handler\Request\ElicitationRequestHandler;
+use Mcp\Schema\Capability\ElicitationCapability;
+use Mcp\Schema\Capability\ElicitationFormCapability;
+use Mcp\Schema\Capability\ElicitationUrlCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Elicitation\AbstractSchemaDefinition;
 use Mcp\Schema\Elicitation\BooleanSchemaDefinition;
@@ -103,7 +106,9 @@ class ConsoleElicitationCallback implements ElicitationCallbackInterface
 }
 
 $client = Client::builder()
-    ->setCapabilities(new ClientCapabilities(elicitationForm: true, elicitationUrl: true))
+    ->setCapabilities(new ClientCapabilities(
+        elicitation: new ElicitationCapability(form: new ElicitationFormCapability(), url: new ElicitationUrlCapability()),
+    ))
     ->addRequestHandler(new ElicitationRequestHandler(new ConsoleElicitationCallback))
     ->build();
 ```
@@ -148,11 +153,12 @@ use Mcp\Client\Client;
 use Mcp\Client\Exception\SamplingException;
 use Mcp\Client\Handler\Request\SamplingCallbackInterface;
 use Mcp\Client\Handler\Request\SamplingRequestHandler;
+use Mcp\Schema\Capability\SamplingCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\Role;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\Request\CreateMessageRequest;
+use Mcp\Schema\Result\CreateMessageResult;
 
 class LlmSamplingCallback implements SamplingCallbackInterface
 {
@@ -161,7 +167,7 @@ class LlmSamplingCallback implements SamplingCallbackInterface
     {
     }
 
-    public function __invoke(CreateSamplingMessageRequest $request): CreateSamplingMessageResult
+    public function __invoke(CreateMessageRequest $request): CreateMessageResult
     {
         try {
             // Call your LLM provider
@@ -171,7 +177,7 @@ class LlmSamplingCallback implements SamplingCallbackInterface
                 temperature: $request->temperature ?? 0.7,
             );
             
-            return new CreateSamplingMessageResult(
+            return new CreateMessageResult(
                 role: Role::Assistant,
                 content: new TextContent($response->text),
                 model: $response->model,
@@ -189,7 +195,7 @@ class LlmSamplingCallback implements SamplingCallbackInterface
 }
 
 $client = Client::builder()
-    ->setCapabilities(new ClientCapabilities(sampling: true))
+    ->setCapabilities(new ClientCapabilities(sampling: new SamplingCapability()))
     ->addRequestHandler(new SamplingRequestHandler(new LlmSamplingCallback($llmClient)))
     ->build();
 ```
@@ -203,22 +209,23 @@ Clients that support tool-enabled sampling should advertise that capability and 
 ```php
 use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\SamplingRequestHandler;
+use Mcp\Schema\Capability\SamplingCapability;
+use Mcp\Schema\Capability\SamplingContextCapability;
+use Mcp\Schema\Capability\SamplingToolsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\ToolUseContent;
 use Mcp\Schema\Enum\Role;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\Result\CreateMessageResult;
 
 $client = Client::builder()
     ->setCapabilities(new ClientCapabilities(
-        sampling: true,
-        samplingContext: true,
-        samplingTools: true,
+        sampling: new SamplingCapability(context: new SamplingContextCapability(), tools: new SamplingToolsCapability()),
     ))
     ->addRequestHandler(new SamplingRequestHandler($samplingCallback))
     ->build();
 
 // Inside the sampling callback, after invoking the LLM provider:
-return new CreateSamplingMessageResult(
+return new CreateMessageResult(
     role: Role::Assistant,
     content: array_map(
         static fn ($call) => new ToolUseContent($call->id, $call->name, $call->input),
@@ -304,6 +311,7 @@ that answers server `roots/list` requests:
 use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\ListRootsRequestHandler;
 use Mcp\Client\Handler\Request\RootsCallbackInterface;
+use Mcp\Schema\Capability\RootsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Request\ListRootsRequest;
 use Mcp\Schema\Result\ListRootsResult;
@@ -321,7 +329,7 @@ class WorkspaceRootsCallback implements RootsCallbackInterface
 }
 
 $client = Client::builder()
-    ->setCapabilities(new ClientCapabilities(roots: true, rootsListChanged: true))
+    ->setCapabilities(new ClientCapabilities(roots: new RootsCapability(listChanged: true)))
     ->addRequestHandler(new ListRootsRequestHandler(new WorkspaceRootsCallback))
     ->build();
 ```
@@ -333,7 +341,7 @@ asked for the roots (e.g. `callTool()`) throws a `RuntimeException` with the mes
 
 When the client's roots change, notify the server so it can request the updated
 list via `roots/list`. This requires advertising the `roots.listChanged`
-capability (`rootsListChanged: true` above); otherwise `sendRootsListChanged()`
+capability (`listChanged: true` above); otherwise `sendRootsListChanged()`
 throws a `RuntimeException`. On a client that is not connected it throws a
 `ConnectionException`:
 

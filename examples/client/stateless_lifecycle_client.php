@@ -40,6 +40,7 @@ require_once __DIR__.'/../../vendor/autoload.php';
 use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\RequestHandlerInterface;
 use Mcp\Client\Transport\HttpTransport;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ElicitAction;
@@ -79,7 +80,7 @@ $client = Client::builder()
     ->setFallbackProtocolVersion(null)
     // Declared in the envelope of every request, so the server knows what it
     // may ask for before it decides how to answer.
-    ->setCapabilities(new ClientCapabilities(elicitation: true))
+    ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()))
     ->addRequestHandler($answerWithAName)
     ->build();
 

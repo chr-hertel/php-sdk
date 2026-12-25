@@ -12,6 +12,8 @@
 require_once dirname(__DIR__).'/bootstrap.php';
 chdir(__DIR__);
 
+use Mcp\Schema\Capability\LoggingCapability;
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\Enum\LoggingLevel;
 use Mcp\Schema\ServerCapabilities;
 use Mcp\Server\RequestContext;
@@ -23,7 +25,7 @@ $server = Server::builder()
     ->setLogger(logger())
     ->setContainer(container())
     ->setSession(new FileSessionStore(__DIR__.'/sessions'))
-    ->setCapabilities(new ServerCapabilities(logging: true, tools: true))
+    ->setCapabilities(new ServerCapabilities(logging: new LoggingCapability(), tools: new ToolsCapability()))
     ->setDiscovery(__DIR__)
     ->addTool(
         static function (RequestContext $context, string $dataset): array {

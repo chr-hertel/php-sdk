@@ -12,20 +12,14 @@
 namespace Mcp\Schema\Enum;
 
 /**
- * How the client should collect the information an elicitation asks for.
+ * The elicitation mode.
  *
- * @author Christopher Hertel <mail@christopher-hertel.de>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Since protocol revision 2025-11-25.
  */
 enum ElicitationMode: string
 {
-    /**
-     * Present a form built from the requested schema, and return the filled values.
-     */
     case Form = 'form';
-
-    /**
-     * Send the user to a URL to complete the interaction out of band. The result
-     * carries no content — only whether the user accepted, declined, or cancelled.
-     */
     case Url = 'url';
 }

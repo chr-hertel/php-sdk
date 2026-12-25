@@ -20,9 +20,9 @@ use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\MessageFactory;
 use Mcp\Schema\Request\InitializeRequest;
-use Mcp\Schema\Request\ResourceSubscribeRequest;
-use Mcp\Schema\Request\ResourceUnsubscribeRequest;
-use Mcp\Schema\Request\SetLogLevelRequest;
+use Mcp\Schema\Request\SetLevelRequest;
+use Mcp\Schema\Request\SubscribeRequest;
+use Mcp\Schema\Request\UnsubscribeRequest;
 use Mcp\Server\Authorization\AccessToken;
 use Mcp\Server\Event\ClientResponseEvent;
 use Mcp\Server\Event\ErrorEvent;
@@ -90,9 +90,9 @@ class Protocol
 
     /** Requests whose effect has to outlast them, which a server without sessions cannot keep. */
     private const SESSION_SCOPED_REQUESTS = [
-        ResourceSubscribeRequest::class,
-        ResourceUnsubscribeRequest::class,
-        SetLogLevelRequest::class,
+        SubscribeRequest::class,
+        UnsubscribeRequest::class,
+        SetLevelRequest::class,
     ];
 
     /**

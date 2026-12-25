@@ -16,7 +16,7 @@
 use Mcp\Schema\Content\SamplingMessage;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\Role;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
+use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Result\InputRequiredResult;
 use Mcp\Server\ClientGateway;
 use Mcp\Server\Exception\ClientException;
@@ -63,7 +63,7 @@ Server::builder()
             $result = $context->getInputContext()?->samplingResult('summary');
 
             if (null === $result) {
-                return new InputRequiredResult(['summary' => new CreateSamplingMessageRequest(
+                return new InputRequiredResult(['summary' => new CreateMessageRequest(
                     messages: [new SamplingMessage(Role::User, new TextContent($text))],
                     maxTokens: 64,
                 )]);

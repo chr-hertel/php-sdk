@@ -14,6 +14,7 @@ namespace Mcp\Tests\Integration;
 use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\RequestHandlerInterface;
 use Mcp\Client\Transport\HttpTransport;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ElicitAction;
@@ -355,7 +356,7 @@ abstract class RequestStateTestCase extends TestCase
         $client = Client::builder()
             ->setClientInfo('request-state-client', '1.0.0')
             ->setProtocolVersion(ProtocolVersion::V2026_07_28)
-            ->setCapabilities(new ClientCapabilities(elicitation: true))
+            ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()))
             ->setRequestTimeout(10)
             ->addRequestHandler(new class implements RequestHandlerInterface {
                 public function supports(Request $request): bool

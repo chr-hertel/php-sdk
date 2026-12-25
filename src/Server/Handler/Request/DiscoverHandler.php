@@ -50,8 +50,8 @@ final class DiscoverHandler implements RequestHandlerInterface
         return new Response(
             $request->getId(),
             new DiscoverResult(
-                $this->supportedVersions,
-                $this->configuration->capabilities,
+                array_map(static fn (ProtocolVersion $version): string => $version->value, $this->supportedVersions),
+                $this->configuration->capabilities->withoutTasks(),
                 $this->configuration->instructions,
             ),
         );

@@ -11,6 +11,13 @@
 
 namespace Mcp\Tests\Unit\Schema;
 
+use Mcp\Schema\Capability\ElicitationCapability;
+use Mcp\Schema\Capability\ElicitationFormCapability;
+use Mcp\Schema\Capability\ElicitationUrlCapability;
+use Mcp\Schema\Capability\RootsCapability;
+use Mcp\Schema\Capability\SamplingCapability;
+use Mcp\Schema\Capability\SamplingContextCapability;
+use Mcp\Schema\Capability\SamplingToolsCapability;
 use Mcp\Schema\ClientCapabilities;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -19,7 +26,7 @@ class ClientCapabilitiesTest extends TestCase
 {
     public function testSerializesRootsWithoutListChanged(): void
     {
-        $capabilities = new ClientCapabilities(roots: true);
+        $capabilities = new ClientCapabilities(roots: new RootsCapability());
 
         $data = json_decode(json_encode($capabilities, \JSON_THROW_ON_ERROR), true);
 
@@ -29,7 +36,7 @@ class ClientCapabilitiesTest extends TestCase
 
     public function testSerializesRootsWithListChanged(): void
     {
-        $capabilities = new ClientCapabilities(roots: true, rootsListChanged: true);
+        $capabilities = new ClientCapabilities(roots: new RootsCapability(listChanged: true));
 
         $data = json_decode(json_encode($capabilities, \JSON_THROW_ON_ERROR), true);
 
@@ -47,32 +54,32 @@ class ClientCapabilitiesTest extends TestCase
     {
         $capabilities = ClientCapabilities::fromArray(['roots' => ['listChanged' => true]]);
 
-        $this->assertTrue($capabilities->roots);
-        $this->assertTrue($capabilities->rootsListChanged);
+        $this->assertNotNull($capabilities->roots);
+        $this->assertTrue($capabilities->roots->listChanged);
     }
 
     public function testFromArrayRootsWithoutListChanged(): void
     {
         $capabilities = ClientCapabilities::fromArray(['roots' => []]);
 
-        $this->assertTrue($capabilities->roots);
-        $this->assertNull($capabilities->rootsListChanged);
+        $this->assertNotNull($capabilities->roots);
+        $this->assertNull($capabilities->roots->listChanged);
     }
 
     public function testRoundTripPreservesRootsListChanged(): void
     {
-        $capabilities = new ClientCapabilities(roots: true, rootsListChanged: true);
+        $capabilities = new ClientCapabilities(roots: new RootsCapability(listChanged: true));
 
         $data = json_decode(json_encode($capabilities, \JSON_THROW_ON_ERROR), true);
         $restored = ClientCapabilities::fromArray($data);
 
-        $this->assertTrue($restored->roots);
-        $this->assertTrue($restored->rootsListChanged);
+        $this->assertNotNull($restored->roots);
+        $this->assertTrue($restored->roots->listChanged);
     }
 
     public function testRoundTripPreservesSamplingSubCapabilities(): void
     {
-        $capabilities = new ClientCapabilities(sampling: true, samplingContext: true, samplingTools: true);
+        $capabilities = new ClientCapabilities(sampling: new SamplingCapability(context: new SamplingContextCapability(), tools: new SamplingToolsCapability()));
 
         $serialized = $capabilities->jsonSerialize();
         $this->assertIsArray($serialized);
@@ -83,27 +90,24 @@ class ClientCapabilitiesTest extends TestCase
 
         $restored = ClientCapabilities::fromArray(json_decode(json_encode($capabilities, \JSON_THROW_ON_ERROR), true));
 
-        $this->assertTrue($restored->sampling);
-        $this->assertTrue($restored->samplingContext);
-        $this->assertTrue($restored->samplingTools);
+        $this->assertNotNull($restored->sampling);
+        $this->assertNotNull($restored->sampling->context);
+        $this->assertNotNull($restored->sampling->tools);
     }
 
     public function testPlainSamplingLeavesSubCapabilitiesOff(): void
     {
-        $capabilities = new ClientCapabilities(sampling: true);
+        $capabilities = new ClientCapabilities(sampling: new SamplingCapability());
 
         $serialized = $capabilities->jsonSerialize();
         $this->assertIsArray($serialized);
-        $sampling = $serialized['sampling'] ?? null;
-        $this->assertIsObject($sampling);
-        $this->assertObjectNotHasProperty('context', $sampling);
-        $this->assertObjectNotHasProperty('tools', $sampling);
+        $this->assertSame('{}', json_encode($serialized['sampling'] ?? null));
 
         $restored = ClientCapabilities::fromArray(json_decode(json_encode($capabilities, \JSON_THROW_ON_ERROR), true));
 
-        $this->assertTrue($restored->sampling);
-        $this->assertFalse($restored->samplingContext);
-        $this->assertFalse($restored->samplingTools);
+        $this->assertNotNull($restored->sampling);
+        $this->assertNull($restored->sampling->context);
+        $this->assertNull($restored->sampling->tools);
     }
 
     public function testSamplingSubCapabilitiesAreHydratedFromObject(): void
@@ -114,9 +118,9 @@ class ClientCapabilitiesTest extends TestCase
 
         $capabilities = ClientCapabilities::fromArray(['sampling' => $sampling]);
 
-        $this->assertTrue($capabilities->sampling);
-        $this->assertTrue($capabilities->samplingContext);
-        $this->assertTrue($capabilities->samplingTools);
+        $this->assertNotNull($capabilities->sampling);
+        $this->assertNotNull($capabilities->sampling->context);
+        $this->assertNotNull($capabilities->sampling->tools);
     }
 
     #[TestDox('reads the elicitation sub-capabilities')]
@@ -126,9 +130,9 @@ class ClientCapabilitiesTest extends TestCase
             'elicitation' => ['form' => [], 'url' => []],
         ]);
 
-        $this->assertTrue($capabilities->elicitation);
-        $this->assertTrue($capabilities->elicitationForm);
-        $this->assertTrue($capabilities->elicitationUrl);
+        $this->assertNotNull($capabilities->elicitation);
+        $this->assertTrue($capabilities->elicitation->supportsForm());
+        $this->assertTrue($capabilities->elicitation->supportsUrl());
     }
 
     #[TestDox('an elicitation capability naming no mode declares form')]
@@ -136,8 +140,8 @@ class ClientCapabilitiesTest extends TestCase
     {
         $capabilities = ClientCapabilities::fromArray(['elicitation' => []]);
 
-        $this->assertTrue($capabilities->elicitationForm);
-        $this->assertFalse($capabilities->elicitationUrl);
+        $this->assertTrue($capabilities->elicitation?->supportsForm());
+        $this->assertFalse($capabilities->elicitation->supportsUrl());
     }
 
     #[TestDox('naming url alone does not declare form')]
@@ -145,8 +149,8 @@ class ClientCapabilitiesTest extends TestCase
     {
         $capabilities = ClientCapabilities::fromArray(['elicitation' => ['url' => []]]);
 
-        $this->assertFalse($capabilities->elicitationForm);
-        $this->assertTrue($capabilities->elicitationUrl);
+        $this->assertFalse($capabilities->elicitation?->supportsForm());
+        $this->assertTrue($capabilities->elicitation->supportsUrl());
     }
 
     #[TestDox('an absent elicitation capability declares no mode either way')]
@@ -155,28 +159,26 @@ class ClientCapabilitiesTest extends TestCase
         $capabilities = ClientCapabilities::fromArray([]);
 
         $this->assertNull($capabilities->elicitation);
-        $this->assertNull($capabilities->elicitationForm);
-        $this->assertNull($capabilities->elicitationUrl);
     }
 
     #[TestDox('round-trips the elicitation sub-capabilities')]
     public function testRoundTripPreservesElicitationSubCapabilities(): void
     {
-        $capabilities = new ClientCapabilities(elicitation: true, elicitationForm: true, elicitationUrl: true);
+        $capabilities = new ClientCapabilities(elicitation: new ElicitationCapability(form: new ElicitationFormCapability(), url: new ElicitationUrlCapability()));
 
         $encoded = json_encode($capabilities) ?: '';
         $this->assertStringContainsString('"elicitation":{"form":{},"url":{}}', $encoded);
 
         $restored = ClientCapabilities::fromArray(json_decode($encoded, true));
 
-        $this->assertTrue($restored->elicitationForm);
-        $this->assertTrue($restored->elicitationUrl);
+        $this->assertTrue($restored->elicitation?->supportsForm());
+        $this->assertTrue($restored->elicitation->supportsUrl());
     }
 
     #[TestDox('declaring only a mode still advertises elicitation')]
     public function testElicitationModeImpliesParent(): void
     {
-        $capabilities = new ClientCapabilities(elicitationUrl: true);
+        $capabilities = new ClientCapabilities(elicitation: new ElicitationCapability(url: new ElicitationUrlCapability()));
 
         $encoded = json_decode(json_encode($capabilities) ?: '', true);
 

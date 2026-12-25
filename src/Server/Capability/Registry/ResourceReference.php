@@ -11,7 +11,8 @@
 
 namespace Mcp\Server\Capability\Registry;
 
-use Mcp\Schema\Content\ResourceContents;
+use Mcp\Schema\Content\BlobResourceContents;
+use Mcp\Schema\Content\TextResourceContents;
 use Mcp\Schema\ResourceDefinition;
 use Mcp\Server\Capability\Formatter\ResourceResultFormatter;
 
@@ -39,7 +40,7 @@ class ResourceReference extends ElementReference
      * @param string  $uri        the URI of the resource that was read
      * @param ?string $mimeType   the MIME type from the ResourceDefinition
      *
-     * @return ResourceContents[] array of ResourceContents objects
+     * @return list<TextResourceContents|BlobResourceContents>
      *
      * Supported result types:
      * - ResourceContents: Used as-is

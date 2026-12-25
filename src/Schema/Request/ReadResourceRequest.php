@@ -11,20 +11,20 @@
 
 namespace Mcp\Schema\Request;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Request;
 
 /**
  * Sent from the client to the server, to read a specific resource URI.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  */
 final class ReadResourceRequest extends Request
 {
-    /**
-     * @param non-empty-string $uri the URI of the resource to read
-     */
     public function __construct(
+        /**
+         * The URI of the resource. The URI can use any protocol; it is up to the server how to interpret it.
+         */
         public readonly string $uri,
     ) {
     }
@@ -36,15 +36,17 @@ final class ReadResourceRequest extends Request
 
     protected static function fromParams(?array $params): static
     {
-        if (!isset($params['uri']) || !\is_string($params['uri']) || empty($params['uri'])) {
-            throw new InvalidArgumentException('Missing or invalid "uri" parameter for resources/read.');
-        }
+        $params ??= [];
 
-        return new self($params['uri']);
+        return new self(
+            uri: Data::nonEmptyString($params['uri'] ?? null, 'uri', 'resources/read params'),
+        );
     }
 
     /**
-     * @return array{uri: non-empty-string}
+     * @return array{
+     *     uri: string,
+     * }
      */
     protected function getParams(): array
     {

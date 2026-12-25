@@ -430,14 +430,11 @@ class Protocol
             // A counter-offer this SDK cannot speak leaves nothing to fall back to,
             // so the handshake fails rather than continuing on a revision neither
             // side agrees on.
-            $negotiated = $initResult->protocolVersion;
+            $negotiated = ProtocolVersion::tryFrom($initResult->protocolVersion);
             if (null === $negotiated || $negotiated->isModern()) {
-                // fromArray() above already rejected a missing or non-string revision.
-                $counterOffer = (string) $response->result['protocolVersion'];
-
                 return Error::forInvalidParams(\sprintf(
                     'Server responded with unsupported protocol version "%s". Supported versions: %s.',
-                    $counterOffer,
+                    $initResult->protocolVersion,
                     implode(', ', array_map(
                         static fn (ProtocolVersion $v): string => $v->value,
                         ProtocolVersion::handshakeVersions(),
@@ -488,7 +485,11 @@ class Protocol
         }
 
         if (\is_array($result['capabilities'] ?? null)) {
-            $this->state->setServerCapabilities(ServerCapabilities::fromArray($result['capabilities']));
+            try {
+                $this->state->setServerCapabilities(ServerCapabilities::fromArray($result['capabilities']));
+            } catch (\Throwable $e) {
+                $this->logger->debug('Ignoring unreadable capabilities from "server/discover".', ['exception' => $e]);
+            }
         }
     }
 

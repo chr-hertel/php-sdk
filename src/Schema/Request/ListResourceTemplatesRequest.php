@@ -11,22 +11,21 @@
 
 namespace Mcp\Schema\Request;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Request;
 
 /**
  * Sent from the client to request a list of resource templates the server has.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  */
 final class ListResourceTemplatesRequest extends Request
 {
-    /**
-     * @param string|null $cursor An opaque token representing the current pagination position.
-     *
-     * If provided, the server should return results starting after this cursor.
-     */
     public function __construct(
+        /**
+         * An opaque token representing the current pagination position.
+         * If provided, the server should return results starting after this cursor.
+         */
         public readonly ?string $cursor = null,
     ) {
     }
@@ -38,23 +37,26 @@ final class ListResourceTemplatesRequest extends Request
 
     protected static function fromParams(?array $params): static
     {
-        if (isset($params['cursor']) && !\is_string($params['cursor'])) {
-            throw new InvalidArgumentException('Invalid "cursor" parameter for resources/templates/list.');
-        }
+        $params ??= [];
 
-        return new self($params['cursor'] ?? null);
+        return new self(
+            cursor: isset($params['cursor']) ? Data::string($params['cursor'], 'cursor', 'resources/templates/list params') : null,
+        );
     }
 
     /**
-     * @return array{cursor:string}|null
+     * @return array{
+     *     cursor?: string,
+     * }|null
      */
     protected function getParams(): ?array
     {
-        $params = [];
+        $data = [];
+
         if (null !== $this->cursor) {
-            $params['cursor'] = $this->cursor;
+            $data['cursor'] = $this->cursor;
         }
 
-        return $params ?: null;
+        return [] === $data ? null : $data;
     }
 }

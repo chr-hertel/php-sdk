@@ -30,6 +30,7 @@ final class GetPromptResultTest extends TestCase
         $first = new PromptMessage(Role::User, new TextContent('first'));
         $second = new PromptMessage(Role::Assistant, new TextContent('second'));
 
+        /* @phpstan-ignore argument.type (deliberately not a list) */
         $result = new GetPromptResult([$keys[0] => $first, $keys[1] => $second]);
 
         $this->assertSame([$first, $second], $result->jsonSerialize()['messages']);

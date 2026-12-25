@@ -14,7 +14,7 @@ namespace Mcp\Tests\Unit\Server\Handler\Request;
 use Mcp\Schema\Exception\InvalidArgumentException;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\ResourceUnsubscribeRequest;
+use Mcp\Schema\Request\UnsubscribeRequest;
 use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Capability\Registry\ResourceReference;
@@ -138,16 +138,16 @@ class ResourceUnsubscribeTest extends TestCase
     public function testUnsubscribeWithEmptyUriThrowsError(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Missing or invalid "uri" parameter for resources/unsubscribe.');
+        $this->expectExceptionMessage('Invalid "uri" in resources/unsubscribe params; it must not be empty.');
 
         $this->createResourceUnsubscribeRequest('');
     }
 
-    private function createResourceUnsubscribeRequest(string $uri): ResourceUnsubscribeRequest
+    private function createResourceUnsubscribeRequest(string $uri): UnsubscribeRequest
     {
-        return ResourceUnsubscribeRequest::fromArray([
+        return UnsubscribeRequest::fromArray([
             'jsonrpc' => '2.0',
-            'method' => ResourceUnsubscribeRequest::getMethod(),
+            'method' => UnsubscribeRequest::getMethod(),
             'id' => 'test-request-'.uniqid(),
             'params' => [
                 'uri' => $uri,

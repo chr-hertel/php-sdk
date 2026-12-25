@@ -151,10 +151,10 @@ class ResourceDefinitionTest extends TestCase
 
     public static function provideInvalidResources(): iterable
     {
-        yield 'missing uri' => [[], 'Invalid or missing "uri" in ResourceDefinition data.'];
+        yield 'missing uri' => [[], 'Missing "uri" in ResourceDefinition data.'];
         yield 'missing name' => [
             ['uri' => self::VALID_URI],
-            'Invalid or missing "name" in ResourceDefinition data.',
+            'Missing "name" in ResourceDefinition data.',
         ];
         yield 'meta' => [
             [
@@ -162,7 +162,7 @@ class ResourceDefinitionTest extends TestCase
                 'name' => 'list-books',
                 '_meta' => 'foo',
             ],
-            'Invalid "_meta" in ResourceDefinition data.',
+            'Invalid "_meta" in ResourceDefinition data; expected',
         ];
     }
 }

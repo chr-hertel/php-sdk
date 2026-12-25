@@ -17,6 +17,7 @@ use Mcp\Client\Handler\Notification\NotificationHandlerInterface;
 use Mcp\Client\Handler\Request\ListRootsRequestHandler;
 use Mcp\Client\Handler\Request\RootsCallbackInterface;
 use Mcp\Client\Transport\HttpTransport;
+use Mcp\Schema\Capability\RootsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ProtocolVersion;
@@ -288,7 +289,7 @@ final class HttpTransportListenTest extends TestCase
             ->setProtocolVersion($version)
             ->setInitTimeout(2)
             ->setRequestTimeout(2)
-            ->setCapabilities(new ClientCapabilities(roots: true))
+            ->setCapabilities(new ClientCapabilities(roots: new RootsCapability()))
             ->addRequestHandler(new ListRootsRequestHandler(new class implements RootsCallbackInterface {
                 public function __invoke(ListRootsRequest $request): ListRootsResult
                 {

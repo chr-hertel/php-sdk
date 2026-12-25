@@ -11,6 +11,7 @@
 
 namespace Mcp\Tests\Unit\Server\Handler\Request;
 
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Implementation;
 use Mcp\Schema\Request\DiscoverRequest;
@@ -44,7 +45,7 @@ class DiscoverHandlerTest extends TestCase
 
         $this->assertSame('d-1', $response->getId());
         $this->assertInstanceOf(DiscoverResult::class, $response->result);
-        $this->assertSame([ProtocolVersion::V2026_07_28], $response->result->supportedVersions);
+        $this->assertSame([ProtocolVersion::V2026_07_28->value], $response->result->supportedVersions);
         $this->assertSame($configuration->capabilities, $response->result->capabilities);
         $this->assertSame('Call list_tools first.', $response->result->instructions);
     }
@@ -59,11 +60,23 @@ class DiscoverHandlerTest extends TestCase
         $this->assertArrayNotHasKey('instructions', $response->result->jsonSerialize());
     }
 
+    #[TestDox('does not announce tasks, which are an extension in this revision')]
+    public function testLeavesTasksOut(): void
+    {
+        $configuration = new Configuration(new Implementation('server', '1.0.0'), new ServerCapabilities(tools: new ToolsCapability(), tasks: ['list' => []]));
+        $handler = new DiscoverHandler($configuration, [ProtocolVersion::V2026_07_28]);
+
+        $response = $handler->handle((new DiscoverRequest())->withId(1), $this->createStub(SessionInterface::class));
+
+        $this->assertNull($response->result->capabilities->tasks);
+        $this->assertNotNull($response->result->capabilities->tools);
+    }
+
     private function configuration(?string $instructions = null): Configuration
     {
         return new Configuration(
             serverInfo: new Implementation('server', '1.0.0'),
-            capabilities: new ServerCapabilities(tools: true),
+            capabilities: new ServerCapabilities(tools: new ToolsCapability()),
             instructions: $instructions,
         );
     }

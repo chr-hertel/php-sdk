@@ -11,28 +11,34 @@
 
 namespace Mcp\Schema\Notification;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Notification;
 
 /**
- * This notification can be sent by either side to indicate that it is cancelling a previously-issued request.
+ * This notification is sent by the client to indicate that it is cancelling a request it previously issued.
+ *
+ * On stdio, the server also sends this notification, solely to terminate a `subscriptions/listen` stream: it references the ID of the `subscriptions/listen` request that opened the stream. Servers MUST NOT use this notification to cancel any other request.
  *
  * The request SHOULD still be in-flight, but due to communication latency, it is always possible that this notification MAY arrive after the request has already finished.
  *
  * This notification indicates that the result will be unused, so any associated processing SHOULD cease.
  *
- * A client MUST NOT attempt to cancel its `initialize` request.
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * @final
  */
 class CancelledNotification extends Notification
 {
-    /**
-     * @param string|int $requestId The ID of the request that is being cancelled. This MUST correspond to the ID of a request previously issued in the same direction.
-     * @param ?string    $reason    An optional string describing the reason for the cancellation. This MAY be logged or presented to the user.
-     */
     public function __construct(
+        /**
+         * The ID of the request to cancel.
+         *
+         * This MUST correspond to the ID of a request the client previously issued.
+         */
         public readonly string|int $requestId,
+        /**
+         * An optional string describing the reason for the cancellation. This MAY be logged or presented to the user.
+         */
         public readonly ?string $reason = null,
     ) {
     }
@@ -42,27 +48,32 @@ class CancelledNotification extends Notification
         return 'notifications/cancelled';
     }
 
-    protected static function fromParams(?array $params): Notification
+    protected static function fromParams(?array $params): self
     {
-        if (null === $params || !isset($params['requestId']) || (!\is_string($params['requestId']) && !\is_int($params['requestId']))) {
-            throw new InvalidArgumentException('Invalid or missing "requestId" parameter for "notifications/cancelled" notification.');
-        }
+        $params ??= [];
 
-        if (isset($params['reason']) && !\is_string($params['reason'])) {
-            throw new InvalidArgumentException('Invalid "reason" parameter for "notifications/cancelled" notification.');
-        }
-
-        return new self($params['requestId'], $params['reason'] ?? null);
+        return new self(
+            requestId: Data::stringOrInt($params['requestId'] ?? null, 'requestId', 'notifications/cancelled params'),
+            reason: isset($params['reason']) ? Data::string($params['reason'], 'reason', 'notifications/cancelled params') : null,
+        );
     }
 
-    protected function getParams(): ?array
+    /**
+     * @return array{
+     *     requestId: string|int,
+     *     reason?: string,
+     * }
+     */
+    protected function getParams(): array
     {
-        $params = ['requestId' => $this->requestId];
+        $data = [
+            'requestId' => $this->requestId,
+        ];
 
         if (null !== $this->reason) {
-            $params['reason'] = $this->reason;
+            $data['reason'] = $this->reason;
         }
 
-        return $params;
+        return $data;
     }
 }

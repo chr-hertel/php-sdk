@@ -11,24 +11,30 @@
 
 namespace Mcp\Schema\Request;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Behavior\CallToolRequestBehavior;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Request;
 
 /**
  * Used by the client to invoke a tool provided by the server.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  */
 final class CallToolRequest extends Request
 {
-    /**
-     * @param string               $name      the name of the tool to invoke
-     * @param array<string, mixed> $arguments the arguments to pass to the tool; when decoded from JSON,
-     *                                        nested objects are `\stdClass` and nested arrays are lists
-     */
+    use CallToolRequestBehavior;
+
     public function __construct(
+        /**
+         * The name of the tool.
+         */
         public readonly string $name,
-        public readonly array $arguments,
+        /**
+         * Arguments to use for the tool call.
+         *
+         * @var array<string, mixed>
+         */
+        public readonly array $arguments = [],
     ) {
     }
 
@@ -37,49 +43,27 @@ final class CallToolRequest extends Request
         return 'tools/call';
     }
 
-    public static function requiresJsonTypes(): bool
-    {
-        return true;
-    }
-
-    protected static function paramsToArray(\stdClass $params): array
-    {
-        $array = parent::paramsToArray($params);
-
-        // Arguments are free-form JSON validated against a schema, so `{}` and `[]` must stay apart.
-        if (isset($params->arguments)) {
-            $array['arguments'] = $params->arguments;
-        }
-
-        return $array;
-    }
-
     protected static function fromParams(?array $params): static
     {
-        if (!isset($params['name']) || !\is_string($params['name'])) {
-            throw new InvalidArgumentException('Missing or invalid "name" parameter for tools/call.');
-        }
-
-        $arguments = \array_key_exists('arguments', $params) ? $params['arguments'] : new \stdClass();
-
-        if (\is_array($arguments) && array_is_list($arguments) || !\is_array($arguments) && !$arguments instanceof \stdClass) {
-            throw new InvalidArgumentException('Parameter "arguments" must be an object.');
-        }
+        $params ??= [];
 
         return new self(
-            $params['name'],
-            (array) $arguments,
+            name: Data::string($params['name'] ?? null, 'name', 'tools/call params'),
+            arguments: isset($params['arguments']) ? self::hydrateArguments($params['arguments']) : [],
         );
     }
 
     /**
-     * @return array{name: string, arguments: \stdClass}
+     * @return array{
+     *     name: string,
+     *     arguments: array<string, mixed>|\stdClass,
+     * }
      */
     protected function getParams(): array
     {
         return [
             'name' => $this->name,
-            'arguments' => (object) $this->arguments,
+            'arguments' => Data::object($this->arguments),
         ];
     }
 }

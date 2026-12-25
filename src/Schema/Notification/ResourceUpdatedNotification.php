@@ -11,15 +11,22 @@
 
 namespace Mcp\Schema\Notification;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Notification;
 
 /**
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * A notification from the server to the client, informing it that a resource has changed and may need to be read again. This is only sent for resources the client opted in to via the `resourceSubscriptions` field of a `subscriptions/listen` request.
+ *
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * @final
  */
 class ResourceUpdatedNotification extends Notification
 {
     public function __construct(
+        /**
+         * The URI of the resource that has been updated. This might be a sub-resource of the one that the client actually subscribed to.
+         */
         public readonly string $uri,
     ) {
     }
@@ -29,16 +36,21 @@ class ResourceUpdatedNotification extends Notification
         return 'notifications/resources/updated';
     }
 
-    protected static function fromParams(?array $params): Notification
+    protected static function fromParams(?array $params): self
     {
-        if (null === $params || !isset($params['uri']) || !\is_string($params['uri'])) {
-            throw new InvalidArgumentException('Invalid or missing "uri" parameter for notifications/resources/updated notification.');
-        }
+        $params ??= [];
 
-        return new self($params['uri']);
+        return new self(
+            uri: Data::string($params['uri'] ?? null, 'uri', 'notifications/resources/updated params'),
+        );
     }
 
-    protected function getParams(): ?array
+    /**
+     * @return array{
+     *     uri: string,
+     * }
+     */
+    protected function getParams(): array
     {
         return [
             'uri' => $this->uri,

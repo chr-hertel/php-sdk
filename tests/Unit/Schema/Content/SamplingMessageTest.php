@@ -72,7 +72,7 @@ final class SamplingMessageTest extends TestCase
 
     /**
      * The tool-flow rules span the whole message list, so a single message is never
-     * rejected for carrying the "wrong" block — see CreateSamplingMessageRequestTest.
+     * rejected for carrying the "wrong" block — see CreateMessageRequestTest.
      */
     public function testToolBlocksAreAcceptedRegardlessOfRole(): void
     {
@@ -87,6 +87,7 @@ final class SamplingMessageTest extends TestCase
 
         // array_filter() preserves keys, so this list starts at index 1.
         $toolUses = array_filter($blocks, static fn ($block): bool => $block instanceof ToolUseContent);
+        /* @phpstan-ignore argument.type (deliberately not a list) */
         $message = new SamplingMessage(Role::Assistant, $toolUses);
 
         $this->assertSame(

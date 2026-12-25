@@ -14,7 +14,7 @@ namespace Mcp\Tests\Unit\Server\Handler\Request;
 use Mcp\Schema\Exception\InvalidArgumentException;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\ResourceSubscribeRequest;
+use Mcp\Schema\Request\SubscribeRequest;
 use Mcp\Schema\ResourceDefinition;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Capability\Registry\ResourceReference;
@@ -102,15 +102,6 @@ class ResourceSubscribeTest extends TestCase
         $this->assertInstanceOf(EmptyResult::class, $response2->result);
     }
 
-    #[TestDox('Subscription to a resource with an empty uri throws InvalidArgumentException')]
-    public function testSubscribeWithEmptyUriThrowsError(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Missing or invalid "uri" parameter for resources/subscribe.');
-
-        $this->createResourceSubscribeRequest('');
-    }
-
     #[TestDox('Subscription to a resource with an invalid uri throws ResourceNotException')]
     public function testHandleSubscribeResourceNotFoundException(): void
     {
@@ -136,11 +127,20 @@ class ResourceSubscribeTest extends TestCase
         $this->assertEquals(\sprintf('Resource not found for uri: "%s".', $uri), $response->message);
     }
 
-    private function createResourceSubscribeRequest(string $uri): ResourceSubscribeRequest
+    #[TestDox('Subscription to a resource with an empty uri throws InvalidArgumentException')]
+    public function testSubscribeWithEmptyUriThrowsError(): void
     {
-        return ResourceSubscribeRequest::fromArray([
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid "uri" in resources/subscribe params; it must not be empty.');
+
+        $this->createResourceSubscribeRequest('');
+    }
+
+    private function createResourceSubscribeRequest(string $uri): SubscribeRequest
+    {
+        return SubscribeRequest::fromArray([
             'jsonrpc' => '2.0',
-            'method' => ResourceSubscribeRequest::getMethod(),
+            'method' => SubscribeRequest::getMethod(),
             'id' => 'test-request-'.uniqid(),
             'params' => [
                 'uri' => $uri,

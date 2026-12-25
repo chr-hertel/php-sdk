@@ -57,7 +57,7 @@ final class ListRootsResultTest extends TestCase
     public function testFromArrayWithMissingRoots(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Missing or invalid "roots"');
+        $this->expectExceptionMessage('Missing "roots"');
 
         ListRootsResult::fromArray([]);
     }
@@ -65,7 +65,7 @@ final class ListRootsResultTest extends TestCase
     public function testFromArrayWithNonArrayRoot(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage('Invalid root in ListRootsResult data, expected an array.');
+        $this->expectExceptionMessage('Invalid "roots[]" in ListRootsResult data; expected an object, got string.');
 
         ListRootsResult::fromArray([
             'roots' => ['file:///tmp'],

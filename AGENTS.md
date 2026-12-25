@@ -11,9 +11,11 @@ It is a PHP Foundation × Symfony collaboration and follows Symfony's coding sta
 composer install
 npm ci --include=dev --prefix tests/Interop   # once; without it the interop suite fails with setup noise
 
-make ci                  # composer update --prefer-stable, cs, phpstan, deptrac, all PHPUnit suites
+make ci                  # composer update --prefer-stable, cs, phpstan, schema-check, deptrac, all PHPUnit suites
 make cs                  # php-cs-fixer (auto-fixes; @Symfony + @Symfony:risky + file header)
 make phpstan             # static analysis (phpstan.dist.neon + phpstan-baseline.neon)
+make schema              # regenerate the value objects in src/Schema, see below; schema-check fails if they are stale
+make schema-update       # the same, after fetching the newest schemas of the specification
 make deptrac             # package boundaries: Schema depends on nothing, Client and Server on Schema only
 make unit-tests          # tests/Unit
 make integration-tests   # tests/Integration — our client against our server
@@ -92,7 +94,9 @@ and reconnect policy).
 ### Schema and JSON-RPC
 
 `Schema\*` holds the MCP types (requests, results, notifications, content, enums) as immutable value objects
-serialized via `jsonSerialize()`; requests and notifications extend `Schema\JsonRpc\Request`/`Notification` and
+serialized via `jsonSerialize()`. Most are generated from the schemas in `tools/schema/spec` (their doc block says so):
+never edit those, change `tools/schema/config.php` or the traits in `Schema\Behavior`, then run `make schema`. See
+`adr/0003-generate-schema-from-specification.md`. Requests and notifications extend `Schema\JsonRpc\Request`/`Notification` and
 implement `getMethod()`, `fromParams()` and `getParams()`. `Schema\MessageFactory` parses raw messages. `Schema\Extension\*` is the generic seam
 for protocol extensions (`ExtensionInterface`, e.g. `Apps`); core handlers, `RequestContext` and `Client` must not
 reference concrete extension types.

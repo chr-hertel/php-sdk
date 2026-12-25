@@ -112,28 +112,40 @@ See [Protocol versions](../protocol-versions.md#how-the-client-settles-on-an-era
 Declare client capabilities to enable server features:
 
 ```php
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 
 $client = Client::builder()
     ->setCapabilities(new ClientCapabilities(
-        elicitation: true, // Let the server ask the user for input
+        elicitation: new ElicitationCapability(), // let the server ask the user for input
     ))
     ->build();
 ```
 
-`ClientCapabilities` also takes sub-capabilities. Pass them as named arguments:
+Each capability is an object that takes its own options:
 
 ```php
+use Mcp\Schema\Capability\ElicitationCapability;
+use Mcp\Schema\Capability\ElicitationFormCapability;
+use Mcp\Schema\Capability\ElicitationUrlCapability;
+use Mcp\Schema\Capability\SamplingCapability;
+use Mcp\Schema\Capability\SamplingContextCapability;
+use Mcp\Schema\Capability\SamplingToolsCapability;
+use Mcp\Schema\ClientCapabilities;
+
 new ClientCapabilities(
-    sampling: true,
-    samplingContext: true,  // the server may ask to include context in sampling
-    samplingTools: true,    // the server may pass tools in sampling requests
-    elicitationForm: true,  // form mode, implied by elicitation: true alone
-    elicitationUrl: true,   // url mode, the user continues in a browser
+    sampling: new SamplingCapability(
+        context: new SamplingContextCapability(), // the server can ask to include context in sampling
+        tools: new SamplingToolsCapability(),     // the server can pass tools in sampling requests
+    ),
+    elicitation: new ElicitationCapability(
+        form: new ElicitationFormCapability(), // form mode, the default if you pass no mode
+        url: new ElicitationUrlCapability(),   // url mode, the user continues in a browser
+    ),
 );
 ```
 
-Form mode is implied only when you declare no mode. To support both modes, pass both flags.
+Form mode is the default only if you declare no mode. To support both modes, pass both.
 
 To declare a protocol extension (e.g. MCP Apps), call `enableExtension()` on the builder.
 See [Protocol extensions](../advanced/extensions.md).
@@ -172,6 +184,7 @@ returns its ask instead of sending a request:
 ```php
 use Mcp\Client\Handler\Request\ElicitationCallbackInterface;
 use Mcp\Client\Handler\Request\ElicitationRequestHandler;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Enum\ElicitAction;
 use Mcp\Schema\Request\ElicitRequest;
@@ -188,7 +201,7 @@ $elicitationCallback = new class implements ElicitationCallbackInterface {
 
 $client = Client::builder()
     // the server only sends elicitation requests if the client declares the capability
-    ->setCapabilities(new ClientCapabilities(elicitation: true))
+    ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()))
     ->addRequestHandler(new ElicitationRequestHandler($elicitationCallback))
     ->build();
 ```

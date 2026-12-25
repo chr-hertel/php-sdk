@@ -11,91 +11,82 @@
 
 namespace Mcp\Schema;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 
 /**
  * A prompt or prompt template that the server offers.
  *
- * @phpstan-import-type PromptArgumentData from PromptArgument
- * @phpstan-import-type IconData from Icon
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @phpstan-type PromptData array{
- *     name: string,
- *     title?: string,
- *     description?: string,
- *     arguments?: PromptArgumentData[],
- *     icons?: IconData[],
- *     _meta?: array<string, mixed>
- * }
- *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * @final
  */
 class Prompt implements \JsonSerializable
 {
-    /**
-     * @param string                $name        the name of the prompt or prompt template
-     * @param ?string               $title       Optional human-readable title for display in UI
-     * @param ?string               $description an optional description of what this prompt provides
-     * @param ?PromptArgument[]     $arguments   A list of arguments for templating. Null if not a template.
-     * @param ?Icon[]               $icons       optional icons representing the prompt
-     * @param ?array<string, mixed> $meta        Optional metadata
-     */
     public function __construct(
+        /**
+         * Intended for programmatic or logical use, but used as a display name in past specs or fallback (if title isn't present).
+         */
         public readonly string $name,
+        /**
+         * Intended for UI and end-user contexts — optimized to be human-readable and easily understood,
+         * even by those unfamiliar with domain-specific terminology.
+         *
+         * If not provided, the name should be used for display (except for `Tool`,
+         * where `annotations.title` should be given precedence over using `name`,
+         * if present).
+         *
+         * Since protocol revision 2025-06-18.
+         */
         public readonly ?string $title = null,
+        /**
+         * An optional description of what this prompt provides.
+         */
         public readonly ?string $description = null,
+        /**
+         * A list of arguments to use for templating the prompt.
+         *
+         * @var list<PromptArgument>|null
+         */
         public readonly ?array $arguments = null,
+        /**
+         * Optional set of sized icons that the client can display in a user interface.
+         *
+         * Clients that support rendering icons MUST support at least the following MIME types:
+         * - `image/png` - PNG images (safe, universal compatibility)
+         * - `image/jpeg` (and `image/jpg`) - JPEG images (safe, universal compatibility)
+         *
+         * Clients that support rendering icons SHOULD also support:
+         * - `image/svg+xml` - SVG images (scalable but requires security precautions)
+         * - `image/webp` - WebP images (modern, efficient format)
+         *
+         * Since protocol revision 2025-11-25.
+         *
+         * @var list<Icon>|null
+         */
         public readonly ?array $icons = null,
+        /**
+         * Since protocol revision 2025-06-18.
+         *
+         * @var array<string, mixed>|null
+         */
         public readonly ?array $meta = null,
     ) {
-        if (null !== $this->arguments) {
-            foreach ($this->arguments as $arg) {
-                if (!$arg instanceof PromptArgument) {
-                    throw new InvalidArgumentException('All items in Prompt "arguments" must be PromptArgument instances.');
-                }
-            }
-        }
+        Data::assertItems($this->arguments, 'Prompt::$arguments', PromptArgument::class);
+        Data::assertItems($this->icons, 'Prompt::$icons', Icon::class);
     }
 
     /**
-     * @param PromptData $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (empty($data['name']) || !\is_string($data['name'])) {
-            throw new InvalidArgumentException('Invalid or missing "name" in Prompt data.');
-        }
-        $arguments = null;
-        if (isset($data['arguments']) && \is_array($data['arguments'])) {
-            $arguments = array_map(
-                static function (mixed $argData): PromptArgument {
-                    if (!\is_array($argData)) {
-                        throw new InvalidArgumentException('Each entry in "arguments" of Prompt data must be an array.');
-                    }
-
-                    return PromptArgument::fromArray($argData);
-                },
-                $data['arguments'],
-            );
-        }
-
-        if (isset($data['_meta']) && !\is_array($data['_meta'])) {
-            throw new InvalidArgumentException('Invalid "_meta" in Prompt data.');
-        }
-        if (isset($data['title']) && !\is_string($data['title'])) {
-            throw new InvalidArgumentException('Invalid "title" in Prompt data.');
-        }
-        if (isset($data['description']) && !\is_string($data['description'])) {
-            throw new InvalidArgumentException('Invalid "description" in Prompt data.');
-        }
-
         return new self(
-            name: $data['name'],
-            title: $data['title'] ?? null,
-            description: $data['description'] ?? null,
-            arguments: $arguments,
-            icons: isset($data['icons']) && \is_array($data['icons']) ? Icon::listFromArray($data['icons'], 'Prompt') : null,
-            meta: isset($data['_meta']) ? $data['_meta'] : null
+            name: Data::nonEmptyString($data['name'] ?? null, 'name', 'Prompt data'),
+            title: isset($data['title']) ? Data::lenient(static fn (): string => Data::string($data['title'], 'title', 'Prompt data')) : null,
+            description: isset($data['description']) ? Data::string($data['description'], 'description', 'Prompt data') : null,
+            arguments: isset($data['arguments']) ? Data::lenient(static fn (): array => array_map(static fn (mixed $item): PromptArgument => PromptArgument::fromArray(Data::map($item, 'arguments[]', 'Prompt data')), Data::list($data['arguments'], 'arguments', 'Prompt data'))) : null,
+            icons: isset($data['icons']) ? Data::lenient(static fn (): array => array_map(static fn (mixed $item): Icon => Icon::fromArray(Data::map($item, 'icons[]', 'Prompt data')), Data::list($data['icons'], 'icons', 'Prompt data'))) : null,
+            meta: isset($data['_meta']) ? Data::map($data['_meta'], '_meta', 'Prompt data') : null,
         );
     }
 
@@ -104,28 +95,35 @@ class Prompt implements \JsonSerializable
      *     name: string,
      *     title?: string,
      *     description?: string,
-     *     arguments?: array<PromptArgument>,
-     *     icons?: Icon[],
-     *     _meta?: array<string, mixed>
+     *     arguments?: list<PromptArgument>,
+     *     icons?: list<Icon>,
+     *     _meta?: array<string, mixed>|\stdClass,
      * }
      */
     public function jsonSerialize(): array
     {
-        $data = ['name' => $this->name];
+        $data = [
+            'name' => $this->name,
+        ];
+
         if (null !== $this->title) {
             $data['title'] = $this->title;
         }
+
         if (null !== $this->description) {
             $data['description'] = $this->description;
         }
+
         if (null !== $this->arguments) {
-            $data['arguments'] = $this->arguments;
+            $data['arguments'] = array_values($this->arguments);
         }
+
         if (null !== $this->icons) {
-            $data['icons'] = $this->icons;
+            $data['icons'] = array_values($this->icons);
         }
+
         if (null !== $this->meta) {
-            $data['_meta'] = $this->meta;
+            $data['_meta'] = Data::object($this->meta);
         }
 
         return $data;

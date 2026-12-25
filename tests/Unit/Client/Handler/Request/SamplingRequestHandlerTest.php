@@ -20,8 +20,8 @@ use Mcp\Schema\Content\ToolUseContent;
 use Mcp\Schema\Enum\Role;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\Request\CreateMessageRequest;
+use Mcp\Schema\Result\CreateMessageResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -68,7 +68,7 @@ class SamplingRequestHandlerTest extends TestCase
     }
 
     /**
-     * @param SamplingMessage[] $messages
+     * @param list<SamplingMessage> $messages
      */
     #[DataProvider('provideToolFlowViolations')]
     public function testHandleRejectsToolFlowViolationsWithInvalidParams(array $messages, string $expectedMessage): void
@@ -76,7 +76,7 @@ class SamplingRequestHandlerTest extends TestCase
         $callback = new class implements SamplingCallbackInterface {
             public bool $invoked = false;
 
-            public function __invoke(CreateSamplingMessageRequest $request): CreateSamplingMessageResult
+            public function __invoke(CreateMessageRequest $request): CreateMessageResult
             {
                 $this->invoked = true;
 
@@ -95,19 +95,19 @@ class SamplingRequestHandlerTest extends TestCase
     }
 
     /**
-     * @param SamplingMessage[] $messages
+     * @param list<SamplingMessage> $messages
      */
-    private function requestFor(array $messages): CreateSamplingMessageRequest
+    private function requestFor(array $messages): CreateMessageRequest
     {
-        return (new CreateSamplingMessageRequest($messages, 150))->withId('sampling-1');
+        return (new CreateMessageRequest($messages, 150))->withId('sampling-1');
     }
 
     private function callbackReturningText(): SamplingCallbackInterface
     {
         return new class implements SamplingCallbackInterface {
-            public function __invoke(CreateSamplingMessageRequest $request): CreateSamplingMessageResult
+            public function __invoke(CreateMessageRequest $request): CreateMessageResult
             {
-                return new CreateSamplingMessageResult(Role::Assistant, new TextContent('Paris is warm.'), 'test-model');
+                return new CreateMessageResult(Role::Assistant, new TextContent('Paris is warm.'), 'test-model');
             }
         };
     }

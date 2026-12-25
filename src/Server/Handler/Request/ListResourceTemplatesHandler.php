@@ -50,7 +50,7 @@ final class ListResourceTemplatesHandler implements RequestHandlerInterface
 
         return new Response(
             $request->getId(),
-            new ListResourceTemplatesResult($page->references, $page->nextCursor),
+            new ListResourceTemplatesResult(array_values($page->references), $page->nextCursor),
         );
     }
 }

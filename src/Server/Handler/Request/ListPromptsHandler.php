@@ -50,7 +50,7 @@ final class ListPromptsHandler implements RequestHandlerInterface
 
         return new Response(
             $request->getId(),
-            new ListPromptsResult($page->references, $page->nextCursor),
+            new ListPromptsResult(array_values($page->references), $page->nextCursor),
         );
     }
 }

@@ -11,68 +11,76 @@
 
 namespace Mcp\Schema;
 
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Behavior\RootBehavior;
+use Mcp\Schema\Internal\Data;
 
 /**
  * Represents a root directory or file that the server can operate on.
  *
- * @phpstan-type RootData array{
- *     uri: string,
- *     name?: string,
- * }
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * @final
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
- *  Pass directories or files through tool arguments, resource
- * URIs or server configuration instead.
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
  */
 class Root implements \JsonSerializable
 {
-    private const URI_PATTERN = '/^file:\/\/.*$/';
+    use RootBehavior;
 
-    /**
-     * @param string $uri The URI identifying the root. This *must* start with file:// for now.
-     *
-     *  This restriction may be relaxed in future versions of the protocol to allow other URI schemes.
-     * @param string|null $name An optional name for the root.
-     *
-     * This can be used to provide a human-readable identifier for the root, which may be useful for
-     * display purposes or for referencing the root in other parts of the application.
-     */
     public function __construct(
+        /**
+         * The URI identifying the root. This *must* start with `file://` for now.
+         * This restriction may be relaxed in future versions of the protocol to allow
+         * other URI schemes.
+         */
         public readonly string $uri,
+        /**
+         * An optional name for the root. This can be used to provide a human-readable
+         * identifier for the root, which may be useful for display purposes or for
+         * referencing the root in other parts of the application.
+         */
         public readonly ?string $name = null,
+        /**
+         * Since protocol revision 2025-06-18.
+         *
+         * @var array<string, mixed>|null
+         */
+        public readonly ?array $meta = null,
     ) {
-        if (!preg_match(self::URI_PATTERN, $this->uri)) {
-            throw new InvalidArgumentException(\sprintf('Root URI must start with "file://". Given: "%s".', $this->uri));
-        }
+        $this->validate();
     }
 
     /**
-     * @param RootData|array<mixed> $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (empty($data['uri']) || !\is_string($data['uri'])) {
-            throw new InvalidArgumentException('Invalid or missing "uri" in Root data.');
-        }
-
-        if (isset($data['name']) && !\is_string($data['name'])) {
-            throw new InvalidArgumentException('Invalid "name" in Root data.');
-        }
-
-        return new self($data['uri'], $data['name'] ?? null);
+        return new self(
+            uri: Data::nonEmptyString($data['uri'] ?? null, 'uri', 'Root data'),
+            name: isset($data['name']) ? Data::string($data['name'], 'name', 'Root data') : null,
+            meta: isset($data['_meta']) ? Data::lenient(static fn (): array => Data::map($data['_meta'], '_meta', 'Root data')) : null,
+        );
     }
 
     /**
-     * @return RootData
+     * @return array{
+     *     uri: string,
+     *     name?: string,
+     *     _meta?: array<string, mixed>|\stdClass,
+     * }
      */
     public function jsonSerialize(): array
     {
-        $data = ['uri' => $this->uri];
+        $data = [
+            'uri' => $this->uri,
+        ];
+
         if (null !== $this->name) {
             $data['name'] = $this->name;
+        }
+
+        if (null !== $this->meta) {
+            $data['_meta'] = Data::object($this->meta);
         }
 
         return $data;

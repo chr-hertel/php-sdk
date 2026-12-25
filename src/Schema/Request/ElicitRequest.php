@@ -11,59 +11,54 @@
 
 namespace Mcp\Schema\Request;
 
+use Mcp\Schema\Behavior\ElicitRequestBehavior;
 use Mcp\Schema\Elicitation\ElicitationSchema;
 use Mcp\Schema\Enum\ElicitationMode;
-use Mcp\Schema\Exception\InvalidArgumentException;
-use Mcp\Schema\Exception\LogicException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Request;
 
 /**
- * A request from the server to elicit additional information from the user.
+ * A request from the server to elicit additional information from the user via the client.
  *
- * Comes in two modes. In `form` mode the client presents the message alongside
- * the requested schema and returns the values the user filled in. In `url` mode
- * it sends the user to a URL to complete the interaction out of band, and the
- * result carries only the user's action — no content.
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @author Johannes Wachter <johannes@sulu.io>
+ * Since protocol revision 2025-06-18.
  */
 final class ElicitRequest extends Request
 {
-    /**
-     * @param string             $message         A human-readable message describing what information is needed
-     * @param ?ElicitationSchema $requestedSchema The schema defining the fields to elicit; required in form mode
-     * @param ElicitationMode    $mode            how the client should collect the information
-     * @param ?string            $url             the URL to send the user to; required in url mode
-     */
+    use ElicitRequestBehavior;
+
     public function __construct(
+        /**
+         * The message to present to the user explaining why the interaction is needed.
+         */
         public readonly string $message,
+        /**
+         * A restricted subset of JSON Schema.
+         * Only top-level properties are allowed, without nesting.
+         */
         public readonly ?ElicitationSchema $requestedSchema = null,
+        /**
+         * The elicitation mode.
+         *
+         * Since protocol revision 2025-11-25.
+         */
         public readonly ElicitationMode $mode = ElicitationMode::Form,
+        /**
+         * The URL that the user should navigate to.
+         *
+         * Since protocol revision 2025-11-25.
+         */
         public readonly ?string $url = null,
+        /**
+         * The ID of the elicitation, which must be unique within the context of the server.
+         * The client MUST treat this ID as an opaque value.
+         *
+         * Only part of protocol revision 2025-11-25.
+         */
+        public readonly ?string $elicitationId = null,
     ) {
-        if (ElicitationMode::Form === $mode && null === $requestedSchema) {
-            throw new InvalidArgumentException('Form elicitation requires a "requestedSchema".');
-        }
-
-        if (ElicitationMode::Url === $mode && (null === $url || '' === $url)) {
-            throw new InvalidArgumentException('URL elicitation requires a non-empty "url".');
-        }
-    }
-
-    /**
-     * Elicit values from the user through a form built from $requestedSchema.
-     */
-    public static function forForm(string $message, ElicitationSchema $requestedSchema): self
-    {
-        return new self($message, $requestedSchema);
-    }
-
-    /**
-     * Send the user to $url to complete the interaction out of band.
-     */
-    public static function forUrl(string $message, string $url): self
-    {
-        return new self($message, null, ElicitationMode::Url, $url);
+        $this->validate();
     }
 
     public static function getMethod(): string
@@ -73,63 +68,48 @@ final class ElicitRequest extends Request
 
     protected static function fromParams(?array $params): static
     {
-        if (!isset($params['message']) || !\is_string($params['message'])) {
-            throw new InvalidArgumentException('Missing or invalid "message" parameter for elicitation/create.');
-        }
+        $params ??= [];
 
-        // Default `mode` is form - url elicitation is opt-in.
-        $mode = ElicitationMode::Form;
-        if (\array_key_exists('mode', $params)) {
-            if (!\is_string($params['mode']) || null === $mode = ElicitationMode::tryFrom($params['mode'])) {
-                throw new InvalidArgumentException('Invalid "mode" parameter for elicitation/create.');
-            }
-        }
-
-        if (ElicitationMode::Url === $mode) {
-            if (!isset($params['url']) || !\is_string($params['url'])) {
-                throw new InvalidArgumentException('Missing or invalid "url" parameter for url-mode elicitation/create.');
-            }
-
-            return new self($params['message'], null, $mode, $params['url']);
-        }
-
-        if (!isset($params['requestedSchema']) || !\is_array($params['requestedSchema'])) {
-            throw new InvalidArgumentException('Missing or invalid "requestedSchema" parameter for elicitation/create.');
-        }
-
-        return new self($params['message'], ElicitationSchema::fromArray($params['requestedSchema']), $mode);
+        return new self(
+            message: Data::string($params['message'] ?? null, 'message', 'elicitation/create params'),
+            requestedSchema: isset($params['requestedSchema']) ? ElicitationSchema::fromArray(Data::map($params['requestedSchema'], 'requestedSchema', 'elicitation/create params')) : null,
+            mode: isset($params['mode']) ? Data::enum(ElicitationMode::class, $params['mode'], 'mode', 'elicitation/create params') : ElicitationMode::Form,
+            url: isset($params['url']) ? Data::string($params['url'], 'url', 'elicitation/create params') : null,
+            elicitationId: isset($params['elicitationId']) ? Data::string($params['elicitationId'], 'elicitationId', 'elicitation/create params') : null,
+        );
     }
 
     /**
      * @return array{
      *     message: string,
-     *     mode?: string,
      *     requestedSchema?: ElicitationSchema,
+     *     mode?: string,
      *     url?: string,
+     *     elicitationId?: string,
      * }
      */
     protected function getParams(): array
     {
-        if (ElicitationMode::Url === $this->mode) {
-            if (null === $this->url) {
-                throw new LogicException('A url-mode elicitation has no "url" to send.');
-            }
-
-            return [
-                'message' => $this->message,
-                'mode' => $this->mode->value,
-                'url' => $this->url,
-            ];
-        }
-
-        if (null === $this->requestedSchema) {
-            throw new LogicException('A form-mode elicitation has no "requestedSchema" to send.');
-        }
-
-        // We don't need to send the mode if it's the default (form).
-        return [
+        $data = [
             'message' => $this->message,
-            'requestedSchema' => $this->requestedSchema,
         ];
+
+        if (null !== $this->requestedSchema) {
+            $data['requestedSchema'] = $this->requestedSchema;
+        }
+
+        if (ElicitationMode::Form !== $this->mode) {
+            $data['mode'] = $this->mode->value;
+        }
+
+        if (null !== $this->url) {
+            $data['url'] = $this->url;
+        }
+
+        if (null !== $this->elicitationId) {
+            $data['elicitationId'] = $this->elicitationId;
+        }
+
+        return $data;
     }
 }

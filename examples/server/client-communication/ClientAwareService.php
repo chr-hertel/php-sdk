@@ -15,7 +15,7 @@ use Mcp\Schema\Content\SamplingMessage;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\LoggingLevel;
 use Mcp\Schema\Enum\Role;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
+use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Request\ListRootsRequest;
 use Mcp\Schema\Result\InputRequiredResult;
 use Mcp\Server\Capability\Attribute\McpTool;
@@ -110,7 +110,7 @@ final class ClientAwareService
                 implode(', ', $steps)
             );
 
-            return new InputRequiredResult(['recommendation' => new CreateSamplingMessageRequest(
+            return new InputRequiredResult(['recommendation' => new CreateMessageRequest(
                 messages: [new SamplingMessage(Role::User, new TextContent($prompt))],
                 maxTokens: 350,
                 temperature: 0.5,

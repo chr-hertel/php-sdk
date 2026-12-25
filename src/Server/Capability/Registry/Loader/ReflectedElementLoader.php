@@ -49,7 +49,7 @@ final class ReflectedElementLoader implements LoaderInterface
      *     title: ?string,
      *     description: ?string,
      *     annotations: ?ToolAnnotations,
-     *     icons: ?Icon[],
+     *     icons: ?list<Icon>,
      *     meta: ?array<string, mixed>,
      *     outputSchema: ?array<string, mixed>
      * }[] $tools
@@ -62,7 +62,7 @@ final class ReflectedElementLoader implements LoaderInterface
      *     mimeType: ?string,
      *     size: int|null,
      *     annotations: ?Annotations,
-     *     icons: ?Icon[],
+     *     icons: ?list<Icon>,
      *     meta: ?array<string, mixed>
      * }[] $resources
      * @param array{
@@ -79,7 +79,7 @@ final class ReflectedElementLoader implements LoaderInterface
      *     handler: Handler,
      *     name: ?string,
      *     description: ?string,
-     *     icons: ?Icon[],
+     *     icons: ?list<Icon>,
      *     meta: ?array<string, mixed>
      * }[] $prompts
      */

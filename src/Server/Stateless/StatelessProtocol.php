@@ -15,6 +15,7 @@ use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Exception\InvalidInputMessageException;
 use Mcp\Schema\Exception\MissingRequestMetaException;
 use Mcp\Schema\Exception\UnknownMethodException;
+use Mcp\Schema\Json;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\MessageInterface;
 use Mcp\Schema\JsonRpc\Notification;
@@ -493,7 +494,7 @@ final class StatelessProtocol
         // Under the same keys the handshake era writes, so everything reading
         // connection state — ClientGateway's capability probes above all — sees
         // this request's declaration instead of an empty session.
-        $session->set('client_capabilities', $meta->clientCapabilities->jsonSerialize());
+        $session->set('client_capabilities', Json::toArray($meta->clientCapabilities));
         $session->set('protocol_version', $meta->protocolVersion);
 
         // The requested log level is what the handshake era's logging/setLevel

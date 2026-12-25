@@ -30,6 +30,7 @@ use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\ListRootsRequestHandler;
 use Mcp\Client\Handler\Request\RootsCallbackInterface;
 use Mcp\Client\Transport\StdioTransport;
+use Mcp\Schema\Capability\RootsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Request\ListRootsRequest;
@@ -52,7 +53,7 @@ $client = Client::builder()
     ->setClientInfo('STDIO Roots Test', '1.0.0')
     ->setInitTimeout(30)
     ->setRequestTimeout(120)
-    ->setCapabilities(new ClientCapabilities(roots: true, rootsListChanged: true))
+    ->setCapabilities(new ClientCapabilities(roots: new RootsCapability(listChanged: true)))
     ->addRequestHandler($rootsRequestHandler)
     ->build();
 

@@ -14,10 +14,11 @@ namespace Mcp\Schema\Request;
 use Mcp\Schema\JsonRpc\Request;
 
 /**
- * A ping, issued by either the server or the client, to check that the other party is still alive. The receiver must
- * promptly respond, or else may be disconnected.
+ * A ping, issued by either the server or the client, to check that the other party is still alive. The receiver must promptly respond, or else may be disconnected.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Last part of protocol revision 2025-11-25.
  */
 final class PingRequest extends Request
 {

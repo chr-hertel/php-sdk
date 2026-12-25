@@ -149,10 +149,10 @@ class ResourceTemplateTest extends TestCase
 
     public static function provideInvalidResources(): iterable
     {
-        yield 'missing uri' => [[], 'Invalid or missing "uriTemplate" in ResourceTemplate data.'];
+        yield 'missing uri' => [[], 'Missing "uriTemplate" in ResourceTemplate data.'];
         yield 'missing name' => [
             ['uriTemplate' => self::VALID_URI],
-            'Invalid or missing "name" in ResourceTemplate data.',
+            'Missing "name" in ResourceTemplate data.',
         ];
         yield 'meta' => [
             [
@@ -160,7 +160,7 @@ class ResourceTemplateTest extends TestCase
                 'name' => 'list-books',
                 '_meta' => 'foo',
             ],
-            'Invalid "_meta" in ResourceTemplate data.',
+            'Invalid "_meta" in ResourceTemplate data; expected',
         ];
     }
 }

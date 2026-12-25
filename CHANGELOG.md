@@ -9,8 +9,54 @@ All notable changes to `mcp/sdk` will be documented in this file.
 
 * Publish `Mcp\Schema`, `Mcp\Client` and `Mcp\Server` as the separate packages `mcp/schema`, `mcp/client` and `mcp/server`; `mcp/sdk` still contains all three
 
+### Schema
+
+* Generate the value objects from the schemas of the specification, for all protocol revisions at once (`make schema`). Nothing was removed for being gone from a newer revision, and new constructor parameters come last from now on. What only the unreleased `draft` revision has is tagged `@experimental`.
+* [BC Break] Capabilities are objects instead of flags.
+  * **PHP reports no error for these**: `true === $capabilities->elicitation` or `->logging` is always `false` now, compare with `null !==` instead; and `new ServerCapabilities()` announces nothing, while it announced tools, resources and prompts before.
+  * `new ServerCapabilities(tools: true, toolsListChanged: true)` => `new ServerCapabilities(tools: new ToolsCapability(listChanged: true))`, the same for `ResourcesCapability(subscribe:, listChanged:)` and `PromptsCapability(listChanged:)`
+  * `new ClientCapabilities(roots: true, rootsListChanged: true)` => `new ClientCapabilities(roots: new RootsCapability(listChanged: true))`
+  * `samplingContext`, `samplingTools` => `new SamplingCapability(context: new SamplingContextCapability(), tools: new SamplingToolsCapability())`
+  * `elicitationForm`, `elicitationUrl` => `new ElicitationCapability(form: new ElicitationFormCapability(), url: new ElicitationUrlCapability())`; read them with `supportsForm()` and `supportsUrl()`, which know that a client that declares no mode supports forms
+  * `new ServerCapabilities(logging: true, completions: true)` => `new ServerCapabilities(logging: new LoggingCapability(), completions: new CompletionsCapability())`
+* [BC Break] Name the classes as the specification does.
+  * `Request\CompletionCompleteRequest` => `Request\CompleteRequest`
+  * `Request\CreateSamplingMessageRequest` => `Request\CreateMessageRequest`
+  * `Request\ResourceSubscribeRequest` => `Request\SubscribeRequest`
+  * `Request\ResourceUnsubscribeRequest` => `Request\UnsubscribeRequest`
+  * `Request\SetLogLevelRequest` => `Request\SetLevelRequest`
+  * `Result\CompletionCompleteResult` => `Result\CompleteResult`
+  * `Result\CreateSamplingMessageResult` => `Result\CreateMessageResult`
+  * `ResourceReference` => `ResourceTemplateReference`
+  * The cases of `Enum\SamplingContext`: `NONE` => `None`, `THIS_SERVER` => `ThisServer`, `ALL_SERVERS` => `AllServers`
+  * **PHP reports no error for an old name** in `instanceof` and `catch`, or in the type of a closure that is never called. Search for the old names.
+* [BC Break] Send and read the model preferences of a sampling request as `modelPreferences`. The SDK used `preferences`, which no other implementation knows, so they were ignored. `CreateMessageRequest::$preferences` is `$modelPreferences`.
+* [BC Break] `CompleteRequest::$argument` is a `CompletionArgument` instead of an array. The values of a `CompleteResult` are in a `Completion` object: `$result->values` => `$result->completion->values`.
+* [BC Break] `InitializeResult` takes the protocol version as string, and as first argument. `InitializeResult::$protocolVersion` and the items of `DiscoverResult::$supportedVersions` are strings instead of `ProtocolVersion` cases: comparing them with a case is always `false`, use `ProtocolVersion::tryFrom()`.
+* [BC Break] `LoggingMessageNotification::$data` holds the data as it was sent. Anything but a string was encoded as JSON before.
+* [BC Break] Replace the base class `Content\Content` with the interfaces `Content\ContentBlock` and `Content\SamplingMessageContentBlock`; `Content\ResourceContents` is an interface, too. All three are `@internal`: do not implement them, and name the concrete classes in your types, e.g. `TextContent|ImageContent`. `PromptMessage` and `SamplingMessage` are not content.
+* [BC Break] Replace the `$type` property of content and references with a `TYPE` constant.
+* Tag the generated classes as `@final`; requests are `final` as before. Extending the others still works, but the backward compatibility promise does not cover it. See [Using your own classes](docs/servers/tools.md#using-your-own-classes) for alternatives.
+* [BC Break] `TextContent` only takes a string, and `Implementation` requires a name and a version.
+* [BC Break] `ElicitResult::fromArray()` has no second parameter anymore, and PHP ignores it silently. Use `ElicitResult::fromAnswer()` to check the content against the elicitation mode.
+* [BC Break] Remove `Annotations::tryFromArray()`, `Icon::listFromArray()` and the constants `ResourceDefinition::URI_PATTERN`, `ResourceTemplate::URI_TEMPLATE_PATTERN` and `Root::URI_PATTERN`.
+* [BC Break] Check all data that is read. Descriptions, hints and capabilities that do not fit are ignored as before, everything else throws an exception, e.g. an `isError` that is no boolean. A negative `ttlMs` is read as `0`. The messages changed, e.g. `Invalid "name" in Tool data; expected a string, got int.`, and `null` for an optional value counts as absent.
+* [BC Break] `ModelPreferences::fromArray()` names its parameter `$data`, and `InitializedNotification::fromParams()` is protected like in all other messages.
+* [BC Break] Remove most of the `@phpstan-type` aliases of the schema classes. Use the array shape in the description of `fromArray()`.
+* An empty array as `$meta` is sent as `"_meta": {}`. Pass `null` to leave it out.
+* Deprecate the `tasks` capability of clients and servers. Tasks are the extension `io.modelcontextprotocol/tasks` since protocol revision 2026-07-28.
+* Add what the specification has and the SDK did not: `_meta` on content, `Annotations::$lastModified`, `PromptReference::$title`, the context of a completion, `ElicitRequest::$elicitationId`, and classes for the messages of `subscriptions/listen` and for `notifications/elicitation/complete`.
+
+### Client
+
+* Do not send the deprecated `ClientCapabilities::$tasks` from protocol revision 2026-07-28 on
+* Add a third parameter to `Client::complete()` for the arguments that are resolved already, and accept a `CompletionArgument` as second one.
+
 ### Server
 
+* Do not announce the deprecated `ServerCapabilities::$tasks` from protocol revision 2026-07-28 on
+* Answer a request with malformed client capabilities or client info in `_meta` with an error instead of ending the server
+* Cached discovery results of older versions are not used anymore, so the first start after the update discovers again
 * Fix const validation errors always reporting the expected value as null.
 
 0.10.0

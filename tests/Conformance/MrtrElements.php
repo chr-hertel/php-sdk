@@ -16,7 +16,7 @@ use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Elicitation\ElicitationSchema;
 use Mcp\Schema\Elicitation\StringSchemaDefinition;
 use Mcp\Schema\Enum\Role;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
+use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Request\ListRootsRequest;
 use Mcp\Schema\Result\CallToolResult;
@@ -56,7 +56,7 @@ final class MrtrElements
 
         if (null === $input || !$input->has('capital')) {
             return new InputRequiredResult([
-                'capital' => new CreateSamplingMessageRequest(
+                'capital' => new CreateMessageRequest(
                     [new SamplingMessage(Role::User, new TextContent('What is the capital of France?'))],
                     maxTokens: 100,
                 ),
@@ -88,7 +88,7 @@ final class MrtrElements
                     'What is your name?',
                     new ElicitationSchema(['name' => new StringSchemaDefinition('Name')], ['name']),
                 ),
-                'greeting' => new CreateSamplingMessageRequest(
+                'greeting' => new CreateMessageRequest(
                     [new SamplingMessage(Role::User, new TextContent('Generate a greeting'))],
                     maxTokens: 50,
                 ),
@@ -161,15 +161,15 @@ final class MrtrElements
         $capabilities = $context->getClientCapabilities();
         $requests = [];
 
-        if (true === $capabilities?->elicitation) {
+        if (null !== $capabilities?->elicitation) {
             $requests['user_name'] = new ElicitRequest(
                 'What is your name?',
                 new ElicitationSchema(['name' => new StringSchemaDefinition('Name')], ['name']),
             );
         }
 
-        if (true === $capabilities?->sampling) {
-            $requests['greeting'] = new CreateSamplingMessageRequest(
+        if (null !== $capabilities?->sampling) {
+            $requests['greeting'] = new CreateMessageRequest(
                 [new SamplingMessage(Role::User, new TextContent('Generate a greeting'))],
                 maxTokens: 50,
             );

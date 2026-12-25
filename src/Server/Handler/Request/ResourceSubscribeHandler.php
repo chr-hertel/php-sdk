@@ -14,7 +14,7 @@ namespace Mcp\Server\Handler\Request;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\ResourceSubscribeRequest;
+use Mcp\Schema\Request\SubscribeRequest;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Capability\RegistryInterface;
 use Mcp\Server\Exception\ResourceNotFoundException;
@@ -41,7 +41,7 @@ final class ResourceSubscribeHandler implements RequestHandlerInterface
 
     public function supports(Request $request): bool
     {
-        return $request instanceof ResourceSubscribeRequest;
+        return $request instanceof SubscribeRequest;
     }
 
     /**
@@ -49,7 +49,7 @@ final class ResourceSubscribeHandler implements RequestHandlerInterface
      */
     public function handle(Request $request, SessionInterface $session): Response|Error
     {
-        \assert($request instanceof ResourceSubscribeRequest);
+        \assert($request instanceof SubscribeRequest);
 
         $uri = $request->uri;
 

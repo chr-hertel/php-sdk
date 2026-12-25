@@ -12,25 +12,32 @@
 namespace Mcp\Schema\Notification;
 
 use Mcp\Schema\Enum\LoggingLevel;
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 use Mcp\Schema\JsonRpc\Notification;
 
 /**
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * JSONRPCNotification of a log message passed from server to client. The client opts in by setting `"io.modelcontextprotocol/logLevel"` in a request's `_meta`.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
- *  Log to stderr (stdio) or use OpenTelemetry instead.
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * @final
+ *
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
  */
 class LoggingMessageNotification extends Notification
 {
-    /**
-     * @param LoggingLevel $level  the severity of this log message
-     * @param mixed        $data   The data to be logged, such as a string message or an object. Any JSON serializable type is allowed here.
-     * @param ?string      $logger an optional name of the logger issuing this message
-     */
     public function __construct(
+        /**
+         * The severity of this log message.
+         */
         public readonly LoggingLevel $level,
+        /**
+         * The data to be logged, such as a string message or an object. Any JSON serializable type is allowed here.
+         */
         public readonly mixed $data,
+        /**
+         * An optional name of the logger issuing this message.
+         */
         public readonly ?string $logger = null,
     ) {
     }
@@ -40,40 +47,35 @@ class LoggingMessageNotification extends Notification
         return 'notifications/message';
     }
 
-    protected static function fromParams(?array $params): Notification
+    protected static function fromParams(?array $params): self
     {
-        if (!isset($params['level']) || !\is_string($params['level'])) {
-            throw new InvalidArgumentException('Missing or invalid "level" parameter for "notifications/message" notification.');
-        }
+        $params ??= [];
 
-        if (!isset($params['data'])) {
-            throw new InvalidArgumentException('Missing "data" parameter for "notifications/message" notification.');
-        }
-
-        if (null === $level = LoggingLevel::tryFrom($params['level'])) {
-            throw new InvalidArgumentException(\sprintf('Invalid "level" parameter "%s" for "notifications/message" notification.', $params['level']));
-        }
-
-        if (isset($params['logger']) && !\is_string($params['logger'])) {
-            throw new InvalidArgumentException('Invalid "logger" parameter for "notifications/message" notification.');
-        }
-
-        $data = \is_string($params['data']) ? $params['data'] : json_encode($params['data']);
-
-        return new self($level, $data, $params['logger'] ?? null);
+        return new self(
+            level: Data::enum(LoggingLevel::class, $params['level'] ?? null, 'level', 'notifications/message params'),
+            data: Data::any($params, 'data', 'notifications/message params'),
+            logger: isset($params['logger']) ? Data::string($params['logger'], 'logger', 'notifications/message params') : null,
+        );
     }
 
-    protected function getParams(): ?array
+    /**
+     * @return array{
+     *     level: string,
+     *     data: mixed,
+     *     logger?: string,
+     * }
+     */
+    protected function getParams(): array
     {
-        $params = [
+        $data = [
             'level' => $this->level->value,
             'data' => $this->data,
         ];
 
         if (null !== $this->logger) {
-            $params['logger'] = $this->logger;
+            $data['logger'] = $this->logger;
         }
 
-        return $params;
+        return $data;
     }
 }

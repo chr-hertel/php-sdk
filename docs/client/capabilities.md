@@ -162,7 +162,7 @@ $completionResult = $client->complete(
     argument: ['name' => 'language', 'value' => 'ph'],
 );
 
-foreach ($completionResult->values as $value) {
+foreach ($completionResult->completion->values as $value) {
     echo "Suggestion: {$value}\n";
 }
 ```

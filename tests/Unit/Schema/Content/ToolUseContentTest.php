@@ -28,7 +28,6 @@ final class ToolUseContentTest extends TestCase
             '_meta' => ['provider' => 'test'],
         ]);
 
-        $this->assertSame('tool_use', $content->type);
         $this->assertSame('call-1', $content->id);
         $this->assertSame('weather', $content->name);
         $this->assertSame(['city' => 'Paris'], $content->input);

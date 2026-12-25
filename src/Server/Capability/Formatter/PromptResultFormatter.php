@@ -12,7 +12,7 @@
 namespace Mcp\Server\Capability\Formatter;
 
 use Mcp\Schema\Content\AudioContent;
-use Mcp\Schema\Content\Content;
+use Mcp\Schema\Content\ContentBlock;
 use Mcp\Schema\Content\EmbeddedResource;
 use Mcp\Schema\Content\ImageContent;
 use Mcp\Schema\Content\PromptMessage;
@@ -33,7 +33,7 @@ final class PromptResultFormatter
      *
      * @param mixed $promptGenerationResult expected: array of message structures
      *
-     * @return PromptMessage[] array of PromptMessage objects
+     * @return list<PromptMessage>
      *
      * @throws RuntimeException if the result cannot be formatted
      * @throws \JsonException   if JSON encoding fails
@@ -65,7 +65,7 @@ final class PromptResultFormatter
             }
 
             if ($allArePromptMessages && $hasPromptMessages) {
-                return $promptGenerationResult;
+                return array_values($promptGenerationResult);
             }
 
             if ($hasPromptMessages) {
@@ -148,7 +148,7 @@ final class PromptResultFormatter
     {
         $indexStr = null !== $index ? " at index {$index}" : '';
 
-        if ($content instanceof Content) {
+        if ($content instanceof ContentBlock) {
             if (
                 $content instanceof TextContent || $content instanceof ImageContent
                 || $content instanceof AudioContent || $content instanceof ResourceLink

@@ -11,6 +11,7 @@
 
 namespace Mcp\Tests\Unit\Schema\JsonRpc;
 
+use Mcp\Schema\Capability\SamplingCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Error;
@@ -43,7 +44,7 @@ class ErrorCodesTest extends TestCase
     {
         $error = Error::forMissingRequiredClientCapability(
             'Sampling is required',
-            new ClientCapabilities(sampling: true),
+            new ClientCapabilities(sampling: new SamplingCapability()),
             'req-1',
         );
 

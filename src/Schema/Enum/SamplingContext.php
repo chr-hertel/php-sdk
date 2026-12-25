@@ -12,17 +12,20 @@
 namespace Mcp\Schema\Enum;
 
 /**
- * Which servers' context a sampling request asks the client to attach.
+ * A request to include context from one or more MCP servers (including the caller), to be attached to the prompt.
+ * The client MAY ignore this request.
  *
- * `thisServer` and `allServers` are themselves deprecated since 2025-11-25
- * (SEP-2596): omit the field or use `none`.
+ * Default is `"none"`. The values `"thisServer"` and `"allServers"` are deprecated (SEP-2596): servers SHOULD
+ * omit this field or use `"none"`, and SHOULD only use the deprecated values if the client declares
+ * `ClientCapabilities.sampling.context`.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
- *  Integrate with an LLM provider's API directly instead.
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
  */
 enum SamplingContext: string
 {
-    case NONE = 'none';
-    case THIS_SERVER = 'thisServer';
-    case ALL_SERVERS = 'allServers';
+    case None = 'none';
+    case ThisServer = 'thisServer';
+    case AllServers = 'allServers';
 }

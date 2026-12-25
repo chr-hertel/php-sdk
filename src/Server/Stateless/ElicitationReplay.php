@@ -121,7 +121,7 @@ final class ElicitationReplay
         }
 
         try {
-            ElicitResult::fromArray($answer, $mode);
+            ElicitResult::fromAnswer($answer, $mode);
         } catch (\Throwable) {
             // Noted rather than dropped: `answer()` only reads, and what makes
             // this one unreadable is the mode it was read under. Marking it

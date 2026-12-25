@@ -12,6 +12,11 @@
 namespace Mcp\Server;
 
 use Mcp\Schema\Annotations;
+use Mcp\Schema\Capability\CompletionsCapability;
+use Mcp\Schema\Capability\LoggingCapability;
+use Mcp\Schema\Capability\PromptsCapability;
+use Mcp\Schema\Capability\ResourcesCapability;
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Extension\AbstractExtension;
 use Mcp\Schema\Extension\ExtensionInterface;
@@ -176,7 +181,7 @@ final class Builder
      *     description: ?string,
      *     annotations: ?ToolAnnotations,
      *     inputSchema: ?array<string, mixed>,
-     *     icons: ?Icon[],
+     *     icons: ?list<Icon>,
      *     meta: ?array<string, mixed>,
      *     outputSchema: ?array<string, mixed>,
      * }[]
@@ -193,7 +198,7 @@ final class Builder
      *     mimeType: ?string,
      *     size: int|null,
      *     annotations: ?Annotations,
-     *     icons: ?Icon[],
+     *     icons: ?list<Icon>,
      *     meta: ?array<string, mixed>
      * }[]
      */
@@ -219,7 +224,7 @@ final class Builder
      *     name: ?string,
      *     title: ?string,
      *     description: ?string,
-     *     icons: ?Icon[],
+     *     icons: ?list<Icon>,
      *     meta: ?array<string, mixed>
      * }[]
      */
@@ -301,8 +306,8 @@ final class Builder
     /**
      * Sets the server's identity. Required.
      *
-     * @param ?Icon[] $icons
-     * @param ?string $title Display name for UI and end-user contexts. Falls back to $name when absent.
+     * @param ?list<Icon> $icons
+     * @param ?string     $title Display name for UI and end-user contexts. Falls back to $name when absent.
      */
     public function setServerInfo(
         string $name,
@@ -762,7 +767,7 @@ final class Builder
      * @param Handler                   $handler
      * @param ?string                   $title        Optional human-readable title for display in UI
      * @param array<string, mixed>|null $inputSchema
-     * @param ?Icon[]                   $icons
+     * @param ?list<Icon>               $icons
      * @param array<string, mixed>|null $meta
      * @param array<string, mixed>|null $outputSchema
      */
@@ -797,7 +802,7 @@ final class Builder
      *
      * @param Handler                   $handler
      * @param ?string                   $title   Optional human-readable title for display in UI
-     * @param ?Icon[]                   $icons
+     * @param ?list<Icon>               $icons
      * @param array<string, mixed>|null $meta
      */
     public function addResource(
@@ -863,7 +868,7 @@ final class Builder
      * Manually registers a prompt handler.
      *
      * @param Handler                   $handler
-     * @param ?Icon[]                   $icons
+     * @param ?list<Icon>               $icons
      * @param array<string, mixed>|null $meta
      */
     public function addPrompt(
@@ -1197,7 +1202,7 @@ final class Builder
             ]);
         }
 
-        $serverInfo = $this->serverInfo ?? new Implementation();
+        $serverInfo = $this->serverInfo ?? new Implementation('app', 'dev');
         $configuration = new Configuration($serverInfo, $capabilities, $this->paginationLimit, $this->instructions, $this->protocolVersion);
         $referenceHandler = $this->referenceHandler ?? new ReferenceHandler($container);
 
@@ -1245,36 +1250,24 @@ final class Builder
         $listChanged = null !== $this->notificationBus && $registry->publishesListChanges();
 
         if ($eagerlyLoaded) {
+            $hasTools = $registry->hasTools();
             $hasResources = $registry->hasResources() || $registry->hasResourceTemplates();
-
-            return new ServerCapabilities(
-                tools: $registry->hasTools(),
-                toolsListChanged: $listChanged,
-                resources: $hasResources,
-                resourcesSubscribe: $hasResources,
-                resourcesListChanged: $listChanged,
-                prompts: $registry->hasPrompts(),
-                promptsListChanged: $listChanged,
-                logging: true,
-                completions: true,
-                extensions: $this->extensions ?: null,
-            );
+            $hasPrompts = $registry->hasPrompts();
+        } else {
+            $hasOpaqueSources = [] !== $this->loaders || null !== $this->discoveryBasePath;
+            $hasTools = [] !== $this->tools || [] !== $this->explicitTools || $hasOpaqueSources;
+            $hasResources = [] !== $this->resources || [] !== $this->explicitResources || [] !== $this->resourceTemplates || [] !== $this->explicitResourceTemplates || $hasOpaqueSources;
+            $hasPrompts = [] !== $this->prompts || [] !== $this->explicitPrompts || $hasOpaqueSources;
         }
 
-        $hasOpaqueSources = [] !== $this->loaders || null !== $this->discoveryBasePath;
-        $hasResources = [] !== $this->resources || [] !== $this->explicitResources || [] !== $this->resourceTemplates || [] !== $this->explicitResourceTemplates || $hasOpaqueSources;
-
+        // A kind that is empty now can get its first element later, if the client hears of it.
         return new ServerCapabilities(
-            tools: [] !== $this->tools || [] !== $this->explicitTools || $hasOpaqueSources,
-            toolsListChanged: $listChanged,
-            resources: $hasResources,
-            resourcesSubscribe: $hasResources,
-            resourcesListChanged: $listChanged,
-            prompts: [] !== $this->prompts || [] !== $this->explicitPrompts || $hasOpaqueSources,
-            promptsListChanged: $listChanged,
-            logging: true,
-            completions: true,
-            extensions: $this->extensions ?: null,
+            tools: $hasTools || $listChanged ? new ToolsCapability(listChanged: $listChanged ?: null) : null,
+            resources: $hasResources || $listChanged ? new ResourcesCapability(subscribe: $hasResources ?: null, listChanged: $listChanged ?: null) : null,
+            prompts: $hasPrompts || $listChanged ? new PromptsCapability(listChanged: $listChanged ?: null) : null,
+            logging: new LoggingCapability(),
+            completions: new CompletionsCapability(),
+            extensions: [] === $this->extensions ? null : $this->extensions,
         );
     }
 

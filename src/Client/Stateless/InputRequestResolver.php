@@ -16,7 +16,7 @@ use Mcp\Client\Handler\Request\RequestHandlerInterface;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
+use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Request\ListRootsRequest;
 use Psr\Log\LoggerInterface;
@@ -46,7 +46,7 @@ final class InputRequestResolver
      */
     private const RESOLVABLE = [
         'elicitation/create' => ElicitRequest::class,
-        'sampling/createMessage' => CreateSamplingMessageRequest::class,
+        'sampling/createMessage' => CreateMessageRequest::class,
         'roots/list' => ListRootsRequest::class,
     ];
 

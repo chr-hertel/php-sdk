@@ -31,7 +31,7 @@ class McpResource
      * @param ?string               $mimeType    the MIME type, if known and constant for this resource
      * @param ?int                  $size        the size in bytes, if known and constant
      * @param ?Annotations          $annotations optional annotations describing the resource
-     * @param ?Icon[]               $icons       optional icons representing the resource
+     * @param ?list<Icon>           $icons       optional icons representing the resource
      * @param ?array<string, mixed> $meta        optional metadata
      */
     public function __construct(

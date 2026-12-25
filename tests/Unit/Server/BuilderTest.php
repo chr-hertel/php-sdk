@@ -12,6 +12,7 @@
 namespace Mcp\Tests\Unit\Server;
 
 use Composer\Autoload\ClassLoader;
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Exception\InvalidArgumentException as SchemaInvalidArgumentException;
@@ -195,7 +196,7 @@ final class BuilderTest extends TestCase
     {
         $server = Server::builder()
             ->setServerInfo('test', '1.0.0')
-            ->setCapabilities(new ServerCapabilities(tools: true))
+            ->setCapabilities(new ServerCapabilities(tools: new ToolsCapability()))
             ->enableExtension(new McpApps())
             ->build();
 
@@ -221,7 +222,7 @@ final class BuilderTest extends TestCase
 
         $capabilities = $this->extractServerCapabilities($server);
 
-        $this->assertTrue($capabilities->tools);
+        $this->assertNotNull($capabilities->tools);
     }
 
     #[TestDox('setSessionLock() returns the builder for fluent chaining')]
@@ -282,9 +283,9 @@ final class BuilderTest extends TestCase
 
         $capabilities = $this->extractServerCapabilities($server);
 
-        $this->assertTrue($capabilities->toolsListChanged);
-        $this->assertTrue($capabilities->resourcesListChanged);
-        $this->assertTrue($capabilities->promptsListChanged);
+        $this->assertTrue($capabilities->tools?->listChanged);
+        $this->assertTrue($capabilities->resources?->listChanged);
+        $this->assertTrue($capabilities->prompts?->listChanged);
     }
 
     #[TestDox('listChanged is not announced with an event dispatcher alone, nothing delivers the changes')]
@@ -297,9 +298,9 @@ final class BuilderTest extends TestCase
 
         $capabilities = $this->extractServerCapabilities($server);
 
-        $this->assertFalse($capabilities->toolsListChanged);
-        $this->assertFalse($capabilities->resourcesListChanged);
-        $this->assertFalse($capabilities->promptsListChanged);
+        $this->assertNull($capabilities->tools?->listChanged);
+        $this->assertNull($capabilities->resources?->listChanged);
+        $this->assertNull($capabilities->prompts?->listChanged);
     }
 
     #[TestDox('listChanged is not announced for a custom registry that does not publish its changes')]
@@ -313,9 +314,9 @@ final class BuilderTest extends TestCase
 
         $capabilities = $this->extractServerCapabilities($server);
 
-        $this->assertFalse($capabilities->toolsListChanged);
-        $this->assertFalse($capabilities->resourcesListChanged);
-        $this->assertFalse($capabilities->promptsListChanged);
+        $this->assertNull($capabilities->tools?->listChanged);
+        $this->assertNull($capabilities->resources?->listChanged);
+        $this->assertNull($capabilities->prompts?->listChanged);
     }
 
     #[TestDox('listChanged is announced for a custom registry that publishes its changes to the bus')]
@@ -331,9 +332,9 @@ final class BuilderTest extends TestCase
 
         $capabilities = $this->extractServerCapabilities($server);
 
-        $this->assertTrue($capabilities->toolsListChanged);
-        $this->assertTrue($capabilities->resourcesListChanged);
-        $this->assertTrue($capabilities->promptsListChanged);
+        $this->assertTrue($capabilities->tools?->listChanged);
+        $this->assertTrue($capabilities->resources?->listChanged);
+        $this->assertTrue($capabilities->prompts?->listChanged);
     }
 
     #[TestDox('listChanged is not announced for a custom registry publishing its changes without a notification bus')]
@@ -346,9 +347,9 @@ final class BuilderTest extends TestCase
 
         $capabilities = $this->extractServerCapabilities($server);
 
-        $this->assertFalse($capabilities->toolsListChanged);
-        $this->assertFalse($capabilities->resourcesListChanged);
-        $this->assertFalse($capabilities->promptsListChanged);
+        $this->assertNull($capabilities->tools?->listChanged);
+        $this->assertNull($capabilities->resources?->listChanged);
+        $this->assertNull($capabilities->prompts?->listChanged);
     }
 
     #[TestDox('setLazyLoading() returns the builder for fluent chaining')]
@@ -480,7 +481,7 @@ final class BuilderTest extends TestCase
         $capabilities = $this->extractServerCapabilities($server);
 
         // A custom loader is opaque, so its presence advertises tools even though it never ran.
-        $this->assertTrue($capabilities->tools);
+        $this->assertNotNull($capabilities->tools);
     }
 
     #[TestDox('Eager loading runs the loaders at build time and advertises from the loaded registry')]
@@ -498,7 +499,7 @@ final class BuilderTest extends TestCase
         $capabilities = $this->extractServerCapabilities($server);
 
         // The loader ran but registered nothing, so the loaded registry advertises no tools.
-        $this->assertFalse($capabilities->tools);
+        $this->assertNull($capabilities->tools);
     }
 
     #[TestDox('setServerInfo() forwards the title to the advertised serverInfo')]

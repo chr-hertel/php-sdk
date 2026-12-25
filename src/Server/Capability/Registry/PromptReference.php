@@ -39,7 +39,7 @@ class PromptReference extends ElementReference
      *
      * @param mixed $promptGenerationResult expected: array of message structures
      *
-     * @return PromptMessage[] array of PromptMessage objects
+     * @return list<PromptMessage>
      *
      * @throws \RuntimeException if the result cannot be formatted
      * @throws \JsonException    if JSON encoding fails

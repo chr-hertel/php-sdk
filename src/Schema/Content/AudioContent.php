@@ -12,87 +12,57 @@
 namespace Mcp\Schema\Content;
 
 use Mcp\Schema\Annotations;
-use Mcp\Schema\Exception\InvalidArgumentException;
-use Mcp\Schema\Exception\RuntimeException;
+use Mcp\Schema\Behavior\BinaryContentBehavior;
+use Mcp\Schema\Internal\Data;
 
 /**
- * Represents audio content in MCP.
+ * Audio provided to or from an LLM.
  *
- * @phpstan-import-type AnnotationsData from Annotations
+ * Generated from the schema of the specification with `make schema`, do not edit it.
  *
- * @phpstan-type AudioContentData = array{
- *     type: 'audio',
- *     data: string,
- *     mimeType: string,
- *     annotations?: AnnotationsData,
- * }
+ * Since protocol revision 2025-03-26.
  *
- * @author Kyrian Obikwelu <koshnawaza@gmail.com>
+ * @final
  */
-class AudioContent extends Content
+class AudioContent implements ContentBlock, SamplingMessageContentBlock
 {
+    use BinaryContentBehavior;
+
+    public const TYPE = 'audio';
+
     public function __construct(
+        /**
+         * The base64-encoded audio data.
+         */
         public readonly string $data,
+        /**
+         * The MIME type of the audio. Different providers may support different audio types.
+         */
         public readonly string $mimeType,
+        /**
+         * Optional annotations for the client.
+         */
         public readonly ?Annotations $annotations = null,
+        /**
+         * Since protocol revision 2025-06-18.
+         *
+         * @var array<string, mixed>|null
+         */
+        public readonly ?array $meta = null,
     ) {
-        parent::__construct('audio');
     }
 
     /**
-     * @param AudioContentData|array<mixed> $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (!isset($data['data']) || !\is_string($data['data'])) {
-            throw new InvalidArgumentException('Missing or invalid "data" in AudioContent data.');
-        }
-        if (!isset($data['mimeType']) || !\is_string($data['mimeType'])) {
-            throw new InvalidArgumentException('Missing or invalid "mimeType" in AudioContent data.');
-        }
-
         return new self(
-            $data['data'],
-            $data['mimeType'],
-            Annotations::tryFromArray($data['annotations'] ?? null, 'AudioContent')
+            data: Data::string($data['data'] ?? null, 'data', 'AudioContent data'),
+            mimeType: Data::string($data['mimeType'] ?? null, 'mimeType', 'AudioContent data'),
+            annotations: isset($data['annotations']) ? Annotations::fromArray(Data::map($data['annotations'], 'annotations', 'AudioContent data')) : null,
+            meta: isset($data['_meta']) ? Data::lenient(static fn (): array => Data::map($data['_meta'], '_meta', 'AudioContent data')) : null,
         );
-    }
-
-    /**
-     * Create a new AudioContent from a file path.
-     *
-     * @param string       $path        Path to the audio file
-     * @param string|null  $mimeType    Optional MIME type override
-     * @param ?Annotations $annotations Optional annotations describing the content
-     *
-     * @throws InvalidArgumentException If the file doesn't exist
-     */
-    public static function fromFile(string $path, ?string $mimeType = null, ?Annotations $annotations = null): self
-    {
-        if (!file_exists($path)) {
-            throw new InvalidArgumentException(\sprintf('Audio file not found: "%s".', $path));
-        }
-
-        $content = file_get_contents($path);
-        if (false === $content) {
-            throw new RuntimeException(\sprintf('Could not read audio file: "%s".', $path));
-        }
-        $data = base64_encode($content);
-        $detectedMime = $mimeType ?? MimeType::guess($path) ?? 'application/octet-stream';
-
-        return new self($data, $detectedMime, $annotations);
-    }
-
-    /**
-     * Create a new AudioContent from a string.
-     *
-     * @param string       $data        The audio data
-     * @param string       $mimeType    MIME type of the audio
-     * @param ?Annotations $annotations Optional annotations describing the content
-     */
-    public static function fromString(string $data, string $mimeType, ?Annotations $annotations = null): self
-    {
-        return new self(base64_encode($data), $mimeType, $annotations);
     }
 
     /**
@@ -101,20 +71,25 @@ class AudioContent extends Content
      *     data: string,
      *     mimeType: string,
      *     annotations?: Annotations,
+     *     _meta?: array<string, mixed>|\stdClass,
      * }
      */
     public function jsonSerialize(): array
     {
-        $result = [
-            'type' => 'audio',
+        $data = [
+            'type' => self::TYPE,
             'data' => $this->data,
             'mimeType' => $this->mimeType,
         ];
 
         if (null !== $this->annotations) {
-            $result['annotations'] = $this->annotations;
+            $data['annotations'] = $this->annotations;
         }
 
-        return $result;
+        if (null !== $this->meta) {
+            $data['_meta'] = Data::object($this->meta);
+        }
+
+        return $data;
     }
 }

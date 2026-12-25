@@ -12,50 +12,58 @@
 namespace Mcp\Schema;
 
 use Mcp\Schema\Enum\TaskSupport;
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 
 /**
- * Execution-related properties of a Tool.
+ * Execution-related properties for a tool.
  *
- * @phpstan-type ToolExecutionData array{
- *     taskSupport?: 'forbidden'|'optional'|'required',
- * }
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Only part of protocol revision 2025-11-25.
+ *
+ * @final
  */
 class ToolExecution implements \JsonSerializable
 {
-    /**
-     * @param ?TaskSupport $taskSupport whether the tool can be called as a task; absent means {@see TaskSupport::Forbidden}
-     */
     public function __construct(
+        /**
+         * Indicates whether this tool supports task-augmented execution.
+         * This allows clients to handle long-running operations through polling
+         * the task system.
+         *
+         * - "forbidden": Tool does not support task-augmented execution (default when absent)
+         * - "optional": Tool may support task-augmented execution
+         * - "required": Tool requires task-augmented execution
+         *
+         * Default: "forbidden"
+         */
         public readonly ?TaskSupport $taskSupport = null,
     ) {
     }
 
     /**
-     * @param ToolExecutionData $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        $taskSupport = null;
-        if (isset($data['taskSupport'])) {
-            $taskSupport = \is_string($data['taskSupport']) ? TaskSupport::tryFrom($data['taskSupport']) : null;
-            if (null === $taskSupport) {
-                throw new InvalidArgumentException('Invalid "taskSupport" in ToolExecution data; expected "forbidden", "optional" or "required".');
-            }
-        }
-
-        return new self($taskSupport);
+        return new self(
+            taskSupport: isset($data['taskSupport']) ? Data::enum(TaskSupport::class, $data['taskSupport'], 'taskSupport', 'ToolExecution data') : null,
+        );
     }
 
     /**
-     * @return ToolExecutionData|\stdClass an empty execution encodes as `{}`, not `[]`
+     * @return array{
+     *     taskSupport?: string,
+     * }|\stdClass
      */
     public function jsonSerialize(): array|\stdClass
     {
-        if (null === $this->taskSupport) {
-            return new \stdClass();
+        $data = [];
+
+        if (null !== $this->taskSupport) {
+            $data['taskSupport'] = $this->taskSupport->value;
         }
 
-        return ['taskSupport' => $this->taskSupport->value];
+        return [] === $data ? new \stdClass() : $data;
     }
 }

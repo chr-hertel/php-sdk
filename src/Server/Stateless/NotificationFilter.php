@@ -63,10 +63,10 @@ final class NotificationFilter
     public function intersect(ServerCapabilities $capabilities): self
     {
         return new self(
-            $this->toolsListChanged && true === $capabilities->toolsListChanged,
-            $this->promptsListChanged && true === $capabilities->promptsListChanged,
-            $this->resourcesListChanged && true === $capabilities->resourcesListChanged,
-            true === $capabilities->resourcesSubscribe ? $this->resourceSubscriptions : [],
+            $this->toolsListChanged && true === $capabilities->tools?->listChanged,
+            $this->promptsListChanged && true === $capabilities->prompts?->listChanged,
+            $this->resourcesListChanged && true === $capabilities->resources?->listChanged,
+            true === $capabilities->resources?->subscribe ? $this->resourceSubscriptions : [],
         );
     }
 

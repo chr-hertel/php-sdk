@@ -11,6 +11,7 @@
 
 namespace Mcp\Tests\Unit\Server\Transport;
 
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
@@ -481,7 +482,7 @@ final class StdioDualEraTest extends TestCase
     #[TestDox('a listen stream shares the channel, acknowledged and tagged with its subscription')]
     public function testListenStreamIsAcknowledged(): void
     {
-        $lines = $this->exchange(self::builder()->setCapabilities(new ServerCapabilities(toolsListChanged: true))->setNotificationBus(new InMemoryNotificationBus()), [
+        $lines = $this->exchange(self::builder()->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true)))->setNotificationBus(new InMemoryNotificationBus()), [
             self::modern(5, 'subscriptions/listen', ['notifications' => ['toolsListChanged' => true]]),
             self::modern(6, 'tools/call', ['name' => 'echo', 'arguments' => ['text' => 'still served']]),
             ['jsonrpc' => '2.0', 'method' => 'notifications/cancelled', 'params' => ['requestId' => 5]],
@@ -499,7 +500,7 @@ final class StdioDualEraTest extends TestCase
     #[TestDox('without a bus, a listen stream agrees to nothing and ends at once')]
     public function testListenStreamWithoutBusEndsAtOnce(): void
     {
-        $lines = $this->exchange(self::builder()->setCapabilities(new ServerCapabilities(toolsListChanged: true)), [
+        $lines = $this->exchange(self::builder()->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true))), [
             self::modern(5, 'subscriptions/listen', ['notifications' => ['toolsListChanged' => true, 'resourceSubscriptions' => ['file:///a']]]),
         ]);
 
@@ -550,7 +551,7 @@ final class StdioDualEraTest extends TestCase
 
         $transport = new StdioTransport($input, $output);
         $transport->connectStateless(self::builder()
-            ->setCapabilities(new ServerCapabilities(toolsListChanged: true))
+            ->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true)))
             ->setNotificationBus($bus)
             ->setSubscriptionLifetime(0.01)
             ->buildStateless([ProtocolVersion::V2026_07_28]));
@@ -600,7 +601,7 @@ final class StdioDualEraTest extends TestCase
         rewind($input);
 
         $transport = new StdioTransport($input, $output);
-        self::builder()->setCapabilities(new ServerCapabilities(toolsListChanged: true))->setNotificationBus(new InMemoryNotificationBus())->build()->run($transport);
+        self::builder()->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true)))->setNotificationBus(new InMemoryNotificationBus())->build()->run($transport);
 
         $streams = (new \ReflectionProperty($transport, 'streams'))->getValue($transport);
 
@@ -625,7 +626,7 @@ final class StdioDualEraTest extends TestCase
         rewind($input);
 
         $transport = new StdioTransport($input, $output);
-        self::builder()->setCapabilities(new ServerCapabilities(toolsListChanged: true))->setNotificationBus(new InMemoryNotificationBus())->build()->run($transport);
+        self::builder()->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true)))->setNotificationBus(new InMemoryNotificationBus())->build()->run($transport);
 
         $streams = (new \ReflectionProperty($transport, 'streams'))->getValue($transport);
 
@@ -673,7 +674,7 @@ final class StdioDualEraTest extends TestCase
              */
             public function handle(Request $request, SessionInterface $session): Response
             {
-                return new Response($request->getId(), new DiscoverResult([ProtocolVersion::V2026_07_28], new ServerCapabilities(), 'custom'));
+                return new Response($request->getId(), new DiscoverResult([ProtocolVersion::V2026_07_28->value], new ServerCapabilities(), 'custom'));
             }
         };
     }

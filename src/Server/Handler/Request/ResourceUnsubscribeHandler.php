@@ -14,7 +14,7 @@ namespace Mcp\Server\Handler\Request;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
-use Mcp\Schema\Request\ResourceUnsubscribeRequest;
+use Mcp\Schema\Request\UnsubscribeRequest;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Capability\RegistryInterface;
 use Mcp\Server\Exception\ResourceNotFoundException;
@@ -41,7 +41,7 @@ final class ResourceUnsubscribeHandler implements RequestHandlerInterface
 
     public function supports(Request $request): bool
     {
-        return $request instanceof ResourceUnsubscribeRequest;
+        return $request instanceof UnsubscribeRequest;
     }
 
     /**
@@ -49,7 +49,7 @@ final class ResourceUnsubscribeHandler implements RequestHandlerInterface
      */
     public function handle(Request $request, SessionInterface $session): Response|Error
     {
-        \assert($request instanceof ResourceUnsubscribeRequest);
+        \assert($request instanceof UnsubscribeRequest);
 
         $uri = $request->uri;
 

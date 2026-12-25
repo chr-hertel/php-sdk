@@ -115,11 +115,12 @@ depends on the answer.
 ```php
 use Mcp\Client\Client;
 use Mcp\Client\Transport\HttpTransport;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 
 $client = Client::builder()
     ->setClientInfo('my-client', '1.0.0')
-    ->setCapabilities(new ClientCapabilities(elicitation: true))
+    ->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()))
     ->addRequestHandler($myElicitationHandler)
     ->build();
 

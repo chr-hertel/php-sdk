@@ -42,7 +42,7 @@ class NotificationFilterTest extends TestCase
     public function testIntersectionCanBeEmpty(): void
     {
         $filter = NotificationFilter::fromParams(['toolsListChanged' => true, 'resourceSubscriptions' => ['file:///watched']])
-            ->intersect(new ServerCapabilities(toolsListChanged: false, resourcesSubscribe: false));
+            ->intersect(new ServerCapabilities());
 
         $this->assertTrue($filter->isEmpty());
     }

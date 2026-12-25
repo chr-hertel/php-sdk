@@ -11,8 +11,8 @@
 
 namespace Mcp\Client\Handler\Request;
 
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\Request\CreateMessageRequest;
+use Mcp\Schema\Result\CreateMessageResult;
 
 /**
  * Contract for callbacks used by SamplingRequestHandler.
@@ -24,5 +24,5 @@ use Mcp\Schema\Result\CreateSamplingMessageResult;
  */
 interface SamplingCallbackInterface
 {
-    public function __invoke(CreateSamplingMessageRequest $request): CreateSamplingMessageResult;
+    public function __invoke(CreateMessageRequest $request): CreateMessageResult;
 }

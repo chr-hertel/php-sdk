@@ -27,27 +27,28 @@ use Mcp\Client\Handler\Notification\LoggingNotificationHandler;
 use Mcp\Client\Handler\Request\SamplingCallbackInterface;
 use Mcp\Client\Handler\Request\SamplingRequestHandler;
 use Mcp\Client\Transport\StdioTransport;
+use Mcp\Schema\Capability\SamplingCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\LoggingLevel;
 use Mcp\Schema\Enum\Role;
 use Mcp\Schema\Notification\LoggingMessageNotification;
-use Mcp\Schema\Request\CreateSamplingMessageRequest;
-use Mcp\Schema\Result\CreateSamplingMessageResult;
+use Mcp\Schema\Request\CreateMessageRequest;
+use Mcp\Schema\Result\CreateMessageResult;
 
 $loggingNotificationHandler = new LoggingNotificationHandler(static function (LoggingMessageNotification $n) {
-    echo "[LOG {$n->level->value}] {$n->data}\n";
+    echo "[LOG {$n->level->value}] ".(is_string($n->data) ? $n->data : json_encode($n->data))."\n";
 });
 
 $samplingRequestHandler = new SamplingRequestHandler(new class implements SamplingCallbackInterface {
-    public function __invoke(CreateSamplingMessageRequest $request): CreateSamplingMessageResult
+    public function __invoke(CreateMessageRequest $request): CreateMessageResult
     {
         echo "[SAMPLING] Server requested LLM sampling (max {$request->maxTokens} tokens)\n";
 
         $mockResponse = 'Based on the incident analysis, I recommend: 1) Activate the on-call team, '.
             '2) Isolate affected systems, 3) Begin root cause analysis, 4) Prepare stakeholder communication.';
 
-        return new CreateSamplingMessageResult(
+        return new CreateMessageResult(
             role: Role::Assistant,
             content: new TextContent($mockResponse),
             model: 'mock-gpt-4',
@@ -60,7 +61,7 @@ $client = Client::builder()
     ->setClientInfo('STDIO Client Communication Test', '1.0.0')
     ->setInitTimeout(30)
     ->setRequestTimeout(120)
-    ->setCapabilities(new ClientCapabilities(sampling: true))
+    ->setCapabilities(new ClientCapabilities(sampling: new SamplingCapability()))
     ->addNotificationHandler($loggingNotificationHandler)
     ->addRequestHandler($samplingRequestHandler)
     ->build();

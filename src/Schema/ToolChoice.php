@@ -12,46 +12,51 @@
 namespace Mcp\Schema;
 
 use Mcp\Schema\Enum\ToolChoiceMode;
-use Mcp\Schema\Exception\InvalidArgumentException;
+use Mcp\Schema\Internal\Data;
 
 /**
- * Controls how the model uses tools during sampling.
+ * Controls tool selection behavior for sampling requests.
  *
- * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28.
- *  Integrate with an LLM provider's API directly instead.
+ * Generated from the schema of the specification with `make schema`, do not edit it.
+ *
+ * Since protocol revision 2025-11-25.
+ *
+ * @final
+ *
+ * @deprecated since protocol revision 2026-07-28 (SEP-2577), earliest removal 2027-07-28
  */
-final class ToolChoice implements \JsonSerializable
+class ToolChoice implements \JsonSerializable
 {
     public function __construct(
+        /**
+         * Controls the tool use ability of the model:
+         * - `"auto"`: Model decides whether to use tools (default)
+         * - `"required"`: Model MUST use at least one tool before completing
+         * - `"none"`: Model MUST NOT use any tools.
+         */
         public readonly ToolChoiceMode $mode = ToolChoiceMode::Auto,
     ) {
     }
 
     /**
-     * @param array{mode?: string}|array<mixed> $data
+     * @param array<string, mixed> $data
      */
     public static function fromArray(array $data): self
     {
-        if (!\array_key_exists('mode', $data)) {
-            return new self(ToolChoiceMode::Auto);
-        }
-
-        if (!\is_string($data['mode'])) {
-            throw new InvalidArgumentException('Invalid "mode" in ToolChoice data.');
-        }
-
-        if (null === $mode = ToolChoiceMode::tryFrom($data['mode'])) {
-            throw new InvalidArgumentException(\sprintf('Invalid tool choice mode "%s".', $data['mode']));
-        }
-
-        return new self($mode);
+        return new self(
+            mode: isset($data['mode']) ? Data::enum(ToolChoiceMode::class, $data['mode'], 'mode', 'ToolChoice data') : ToolChoiceMode::Auto,
+        );
     }
 
     /**
-     * @return array{mode: string}
+     * @return array{
+     *     mode: string,
+     * }
      */
     public function jsonSerialize(): array
     {
-        return ['mode' => $this->mode->value];
+        return [
+            'mode' => $this->mode->value,
+        ];
     }
 }

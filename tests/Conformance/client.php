@@ -21,6 +21,7 @@ use Mcp\Client\Auth\OAuth;
 use Mcp\Client\Client;
 use Mcp\Client\Handler\Request\RequestHandlerInterface;
 use Mcp\Client\Transport\HttpTransport;
+use Mcp\Schema\Capability\ElicitationCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Enum\ElicitAction;
 use Mcp\Schema\Enum\ProtocolVersion;
@@ -101,7 +102,7 @@ $acceptElicitation = new class($logger) implements RequestHandlerInterface {
 };
 
 if (in_array($scenario, ['elicitation-sep1034-client-defaults', 'sep-2322-client-request-state'], true)) {
-    $builder->setCapabilities(new ClientCapabilities(elicitation: true));
+    $builder->setCapabilities(new ClientCapabilities(elicitation: new ElicitationCapability()));
     $builder->addRequestHandler($acceptElicitation);
 }
 

@@ -11,6 +11,9 @@
 
 namespace Mcp\Tests\Unit\Server\Stateless;
 
+use Mcp\Schema\Capability\ResourcesCapability;
+use Mcp\Schema\Capability\SamplingCapability;
+use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Content\TextResourceContents;
@@ -127,7 +130,7 @@ class StatelessProtocolTest extends TestCase
             )
             ->addTool(
                 static function (): never {
-                    throw new MissingRequiredClientCapabilityException(new ClientCapabilities(roots: false, sampling: true), 'needs sampling');
+                    throw new MissingRequiredClientCapabilityException(new ClientCapabilities(sampling: new SamplingCapability()), 'needs sampling');
                 },
                 name: 'capability_tool',
                 description: 'Always reports a missing client capability',
@@ -335,6 +338,35 @@ class StatelessProtocolTest extends TestCase
 
         $this->assertSame(400, $answer['status']);
         $this->assertSame(Error::INVALID_PARAMS, $answer['body']['error']['code']);
+    }
+
+    /**
+     * @param array<string, string> $meta raw JSON by name of the member
+     */
+    #[TestDox('metadata a client got wrong is answered, and does not end the server')]
+    #[DataProvider('provideMalformedMeta')]
+    public function testMalformedMetaIsAnswered(array $meta, int $status): void
+    {
+        $meta += ['clientInfo' => '{"name":"a","version":"1"}', 'clientCapabilities' => '{}'];
+
+        $result = self::protocol()->handleInline(\sprintf(
+            '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientInfo":%s,"io.modelcontextprotocol/clientCapabilities":%s}}}',
+            $meta['clientInfo'],
+            $meta['clientCapabilities'],
+        ));
+
+        $this->assertSame($status, $result->httpStatus);
+    }
+
+    /**
+     * @return iterable<string, array{array<string, string>, int}>
+     */
+    public static function provideMalformedMeta(): iterable
+    {
+        yield 'client info without a name' => [['clientInfo' => '{}'], 400];
+        yield 'capability that is no object' => [['clientCapabilities' => '{"roots":true}'], 200];
+        yield 'extension without settings' => [['clientCapabilities' => '{"extensions":{"io.x/y":null}}'], 200];
+        yield 'number that JSON cannot express' => [['clientCapabilities' => '{"experimental":{"a":1e999}}'], 200];
     }
 
     #[TestDox('a request class that crashes while hydrating is answered without leaking the failure')]
@@ -636,12 +668,14 @@ class StatelessProtocolTest extends TestCase
                 static function (RequestContext $context): CallToolResult {
                     $context->getClientGateway()->progress(1, 1, 'done');
 
-                    return new class([new TextContent('ok')]) extends CallToolResult {
-                        public function jsonSerialize(): array
+                    $failing = new class implements \JsonSerializable {
+                        public function jsonSerialize(): never
                         {
                             throw new \JsonException('Malformed UTF-8 characters');
                         }
                     };
+
+                    return new CallToolResult([new TextContent('ok')], meta: ['failing' => $failing]);
                 },
                 name: 'failing_serializer_tool',
                 description: 'Returns a result that cannot serialize itself',
@@ -1407,7 +1441,7 @@ class StatelessProtocolTest extends TestCase
 
         $protocol = Server::builder()
             ->setServerInfo('test-server', '1.0.0')
-            ->setCapabilities(new ServerCapabilities(toolsListChanged: true, resourcesListChanged: true, resourcesSubscribe: true))
+            ->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true), resources: new ResourcesCapability(listChanged: true, subscribe: true)))
             ->setNotificationBus($bus)
             ->setSubscriptionLifetime(0.8)
             ->addTool(static fn (): string => 'ok', name: 'a_tool', description: 'x')
@@ -1639,7 +1673,7 @@ class StatelessProtocolTest extends TestCase
     {
         $protocol = Server::builder()
             ->setServerInfo('test-server', '1.0.0')
-            ->setCapabilities(new ServerCapabilities(toolsListChanged: true))
+            ->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true)))
             ->setNotificationBus(new InMemoryNotificationBus())
             ->setSubscriptionLifetime(0)
             ->buildStateless([ProtocolVersion::V2026_07_28]);
@@ -1669,7 +1703,7 @@ class StatelessProtocolTest extends TestCase
     {
         $protocol = Server::builder()
             ->setServerInfo('test-server', '1.0.0')
-            ->setCapabilities(new ServerCapabilities(toolsListChanged: true))
+            ->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true)))
             ->setNotificationBus(new InMemoryNotificationBus())
             ->setSubscriptionLifetime(60)
             ->buildStateless([ProtocolVersion::V2026_07_28]);
@@ -1700,7 +1734,7 @@ class StatelessProtocolTest extends TestCase
     {
         $protocol = Server::builder()
             ->setServerInfo('test-server', '1.0.0')
-            ->setCapabilities(new ServerCapabilities(toolsListChanged: true))
+            ->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true)))
             ->setNotificationBus(new InMemoryNotificationBus())
             ->setSubscriptionLifetime(0.01)
             ->buildStateless([ProtocolVersion::V2026_07_28]);
@@ -1726,7 +1760,7 @@ class StatelessProtocolTest extends TestCase
     {
         $protocol = Server::builder()
             ->setServerInfo('test-server', '1.0.0')
-            ->setCapabilities(new ServerCapabilities(toolsListChanged: true, promptsListChanged: false))
+            ->setCapabilities(new ServerCapabilities(tools: new ToolsCapability(listChanged: true)))
             ->setNotificationBus(new InMemoryNotificationBus())
             ->setSubscriptionLifetime(0.05)
             ->buildStateless([ProtocolVersion::V2026_07_28]);
@@ -1766,10 +1800,10 @@ class StatelessProtocolTest extends TestCase
      */
     public static function listensThatCarryNothing(): iterable
     {
-        yield 'requested type not announced' => [new ServerCapabilities(toolsListChanged: false), ['notifications' => ['toolsListChanged' => true]]];
-        yield 'resource updates without resource subscribe' => [new ServerCapabilities(resourcesSubscribe: false), ['notifications' => ['resourceSubscriptions' => ['file:///watched']]]];
-        yield 'nothing requested' => [new ServerCapabilities(toolsListChanged: true), ['notifications' => []]];
-        yield 'no notifications member' => [new ServerCapabilities(toolsListChanged: true), []];
+        yield 'requested type not announced' => [new ServerCapabilities(), ['notifications' => ['toolsListChanged' => true]]];
+        yield 'resource updates without resource subscribe' => [new ServerCapabilities(), ['notifications' => ['resourceSubscriptions' => ['file:///watched']]]];
+        yield 'nothing requested' => [new ServerCapabilities(tools: new ToolsCapability(listChanged: true)), ['notifications' => []]];
+        yield 'no notifications member' => [new ServerCapabilities(tools: new ToolsCapability(listChanged: true)), []];
     }
 
     /**
@@ -1826,7 +1860,7 @@ class StatelessProtocolTest extends TestCase
     {
         $protocol = Server::builder()
             ->setServerInfo('test-server', '1.0.0')
-            ->setCapabilities(new ServerCapabilities(toolsListChanged: false))
+            ->setCapabilities(new ServerCapabilities())
             ->setNotificationBus(new InMemoryNotificationBus())
             ->buildStateless([ProtocolVersion::V2026_07_28]);
 
@@ -2136,7 +2170,7 @@ class StatelessProtocolTest extends TestCase
             'id' => 1,
             'result' => [
                 'supportedVersions' => [ProtocolVersion::V2026_07_28->value],
-                'capabilities' => ['logging' => [], 'completions' => [], 'tools' => []],
+                'capabilities' => ['tools' => [], 'logging' => [], 'completions' => []],
                 'instructions' => 'Call plain_tool first.',
                 'resultType' => 'complete',
                 'ttlMs' => 0,
@@ -2248,7 +2282,7 @@ class StatelessProtocolTest extends TestCase
                 }
 
                 return new Response($request->getId(), new DiscoverResult(
-                    [ProtocolVersion::V2026_07_28],
+                    [ProtocolVersion::V2026_07_28->value],
                     new ServerCapabilities(),
                     $this->instructions,
                 ));

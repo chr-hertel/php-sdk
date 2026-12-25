@@ -51,7 +51,7 @@ final class ListToolsHandler implements RequestHandlerInterface
 
         return new Response(
             $request->getId(),
-            new ListToolsResult($page->references, $page->nextCursor),
+            new ListToolsResult(array_values($page->references), $page->nextCursor),
         );
     }
 }
