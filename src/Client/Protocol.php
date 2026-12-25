@@ -34,6 +34,7 @@ use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Notification;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\MessageFactory;
 use Mcp\Schema\Notification\CancelledNotification;
 use Mcp\Schema\Notification\InitializedNotification;
@@ -100,8 +101,8 @@ class Protocol
     private ?string $progressToken = null;
 
     /**
-     * @param RequestHandlerInterface<mixed>[] $requestHandlers
-     * @param NotificationHandlerInterface[]   $notificationHandlers
+     * @param RequestHandlerInterface<ResultInterface>[] $requestHandlers
+     * @param NotificationHandlerInterface[]             $notificationHandlers
      */
     public function __construct(
         private readonly array $requestHandlers = [],
@@ -913,7 +914,8 @@ class Protocol
         foreach ($this->requestHandlers as $handler) {
             if ($handler->supports($request)) {
                 try {
-                    $response = $handler->handle($request);
+                    $result = $handler->handle($request);
+                    $response = $result instanceof Error ? $result->withId($request->getId()) : new Response($request->getId(), $result);
                 } catch (\Throwable $e) {
                     $this->logger->error('Unexpected error while handling request', [
                         'method' => $method,

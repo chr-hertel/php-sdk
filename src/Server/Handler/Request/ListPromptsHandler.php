@@ -12,7 +12,6 @@
 namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\ListPromptsRequest;
 use Mcp\Schema\Result\ListPromptsResult;
 use Mcp\Server\Capability\RegistryInterface;
@@ -38,19 +37,14 @@ final class ListPromptsHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<ListPromptsResult>
-     *
      * @throws InvalidCursorException
      */
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): ListPromptsResult
     {
         \assert($request instanceof ListPromptsRequest);
 
         $page = $this->registry->getPrompts($this->pageSize, $request->cursor);
 
-        return new Response(
-            $request->getId(),
-            new ListPromptsResult(array_values($page->references), $page->nextCursor),
-        );
+        return new ListPromptsResult(array_values($page->references), $page->nextCursor);
     }
 }

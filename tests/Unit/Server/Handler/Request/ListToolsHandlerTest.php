@@ -48,7 +48,7 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListToolsResult::class, $result);
         $this->assertCount(3, $result->tools);
         $this->assertNotNull($result->nextCursor);
@@ -70,7 +70,7 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListToolsResult::class, $result);
         $this->assertCount(3, $result->tools);
         $this->assertNotNull($result->nextCursor);
@@ -89,7 +89,7 @@ class ListToolsHandlerTest extends TestCase
         $firstPageResponse = $this->handler->handle($firstPageRequest, $this->session);
 
         /** @var ListToolsResult $firstPageResult */
-        $firstPageResult = $firstPageResponse->result;
+        $firstPageResult = $firstPageResponse;
         $secondPageRequest = $this->createListToolsRequest(cursor: $firstPageResult->nextCursor);
 
         // Act
@@ -97,7 +97,7 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListToolsResult::class, $result);
         $this->assertCount(3, $result->tools);
         $this->assertNotNull($result->nextCursor);
@@ -116,7 +116,7 @@ class ListToolsHandlerTest extends TestCase
         $firstPageResponse = $this->handler->handle($firstPageRequest, $this->session);
 
         /** @var ListToolsResult $firstPageResult */
-        $firstPageResult = $firstPageResponse->result;
+        $firstPageResult = $firstPageResponse;
         $secondPageRequest = $this->createListToolsRequest(cursor: $firstPageResult->nextCursor);
 
         // Act
@@ -124,7 +124,7 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListToolsResult::class, $result);
         $this->assertCount(2, $result->tools);
         $this->assertNull($result->nextCursor);
@@ -145,7 +145,7 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListToolsResult::class, $result);
         $this->assertCount(2, $result->tools);
         $this->assertNull($result->nextCursor);
@@ -165,7 +165,7 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListToolsResult::class, $result);
         $this->assertCount(0, $result->tools);
         $this->assertNull($result->nextCursor);
@@ -213,7 +213,7 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListToolsResult::class, $result);
         $this->assertCount(0, $result->tools);
         $this->assertNull($result->nextCursor);
@@ -232,9 +232,9 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $result1 */
-        $result1 = $response1->result;
+        $result1 = $response1;
         /** @var ListToolsResult $result2 */
-        $result2 = $response2->result;
+        $result2 = $response2;
         $this->assertEquals($result1->nextCursor, $result2->nextCursor);
         $this->assertEquals($result1->tools, $result2->tools);
     }
@@ -253,7 +253,7 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $result */
-        $result = $response->result;
+        $result = $response;
         $this->assertInstanceOf(ListToolsResult::class, $result);
         $this->assertCount($customPageSize, $result->tools);
         $this->assertNotNull($result->nextCursor);
@@ -274,9 +274,9 @@ class ListToolsHandlerTest extends TestCase
 
         // Assert
         /** @var ListToolsResult $smallResult */
-        $smallResult = $smallPageResponse->result;
+        $smallResult = $smallPageResponse;
         /** @var ListToolsResult $largeResult */
-        $largeResult = $largePageResponse->result;
+        $largeResult = $largePageResponse;
 
         $this->assertCount(2, $smallResult->tools);
         $this->assertCount(7, $largeResult->tools);

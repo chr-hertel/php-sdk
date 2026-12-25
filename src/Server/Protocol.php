@@ -137,10 +137,10 @@ class Protocol
     private readonly ?SessionLockInterface $sessionLock;
 
     /**
-     * @param array<int, RequestHandlerInterface<ResultInterface|array<string, mixed>>> $requestHandlers
-     * @param array<int, NotificationHandlerInterface>                                  $notificationHandlers
-     * @param bool                                                                      $sessionless          serve each handshake-era request over Streamable HTTP
-     *                                                                                                        on a session of its own, without a `Mcp-Session-Id`
+     * @param array<int, RequestHandlerInterface<ResultInterface>> $requestHandlers
+     * @param array<int, NotificationHandlerInterface>             $notificationHandlers
+     * @param bool                                                 $sessionless          serve each handshake-era request over Streamable HTTP
+     *                                                                                   on a session of its own, without a `Mcp-Session-Id`
      */
     public function __construct(
         private readonly array $requestHandlers,
@@ -442,7 +442,7 @@ class Protocol
 
         if ($session instanceof EphemeralSessionInterface && \in_array($request::class, self::SESSION_SCOPED_REQUESTS, true)) {
             $error = Error::forInternalError(\sprintf('"%s" needs a session, and this server runs without sessions.', $request::getMethod()), $request->getId());
-            $this->sendResponse($transport, $this->dispatchEvent(new ErrorEvent($error, $request, $session, null))->getError(), $session);
+            $this->sendResponse($transport, $this->dispatchEvent(new ErrorEvent($error, $request, $session, null))->getError()->withId($request->getId()), $session);
 
             return;
         }
@@ -477,7 +477,7 @@ class Protocol
                         $result = $shim?->fulfill($result, $handler, $request, $session, $codec) ?? $result;
 
                         if (HandlerFibers::isAbandoned()) {
-                            return $result;
+                            return self::respond($result, $request);
                         }
 
                         $result = $dispatchResult($result, $request, $session);
@@ -557,7 +557,7 @@ class Protocol
         if (!$handlerFound) {
             $error = Error::forMethodNotFound(\sprintf('No handler found for method "%s".', $request::getMethod()), $request->getId());
             $errorEvent = $this->dispatchEvent(new ErrorEvent($error, $request, $session, null));
-            $error = $errorEvent->getError();
+            $error = $errorEvent->getError()->withId($request->getId());
 
             $this->sendResponse($transport, $error, $session);
         }
@@ -1124,19 +1124,27 @@ class Protocol
     }
 
     /**
-     * @param Response<mixed>|Error $result
+     * Puts what a handler returned into the envelope of the exchange.
      *
-     * @return Response<mixed>|Error
+     * @return Response<ResultInterface>|Error
      */
-    private function dispatchResult(Response|Error $result, Request $request, SessionInterface $session): Response|Error
+    private static function respond(ResultInterface|Error $result, Request $request): Response|Error
+    {
+        return $result instanceof Error ? $result->withId($request->getId()) : new Response($request->getId(), $result);
+    }
+
+    /**
+     * @return Response<ResultInterface>|Error
+     */
+    private function dispatchResult(ResultInterface|Error $result, Request $request, SessionInterface $session): Response|Error
     {
         // A resumed fiber runs this outside handleRequest()'s catch.
         try {
-            if ($result instanceof Response) {
-                return $this->dispatchEvent(new ResponseEvent($result, $request, $session))->getResponse();
-            }
+            $result = $result instanceof Error
+                ? $this->dispatchEvent(new ErrorEvent($result->withId($request->getId()), $request, $session, null))->getError()
+                : $this->dispatchEvent(new ResponseEvent($result, $request, $session))->getResult();
 
-            return $this->dispatchEvent(new ErrorEvent($result, $request, $session, null))->getError();
+            return self::respond($result, $request);
         } catch (\Throwable $e) {
             if (HandlerFibers::isAbandoned()) {
                 throw $e;
@@ -1193,7 +1201,7 @@ class Protocol
         }
 
         try {
-            return $this->dispatchEvent(new ErrorEvent($error, $request, $session, $e))->getError();
+            return $this->dispatchEvent(new ErrorEvent($error, $request, $session, $e))->getError()->withId($request->getId());
         } catch (\Throwable $listenerError) {
             // Last resort: the error still has to reach the client.
             $this->logger->error('Error event listener failed.', ['exception' => $listenerError]);

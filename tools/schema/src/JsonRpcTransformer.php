@@ -51,6 +51,11 @@ final class JsonRpcTransformer implements SchemaTransformerInterface
             $method = $schema['properties']['method']['const'] ?? null;
 
             if (\is_string($method)) {
+                // SEP-3498 plans to call them "payload": stop instead of generating messages without properties
+                if (!isset($schema['properties']['params'])) {
+                    throw new \RuntimeException(\sprintf('"%s" has no "params" in the schema. If the specification has a new structure for messages, adapt "%s" to it.', $name, self::class));
+                }
+
                 $definitions[$name] = $this->flatten($document, $schema, $method, str_ends_with((string) $name, 'Notification') ? 'notification' : 'request');
             } elseif (str_ends_with((string) $name, 'Result') && isset($schema['type'])) {
                 $definitions[$name] = [...$schema, self::KIND => 'result'];

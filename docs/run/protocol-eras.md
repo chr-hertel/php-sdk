@@ -126,7 +126,6 @@ the member it wants to change. `server/discover` dispatches the same `RequestEve
 
 ```php
 use Mcp\Server\Event\ResponseEvent;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\DiscoverRequest;
 use Mcp\Schema\Result\DiscoverResult;
 use Mcp\Server\Server;
@@ -134,17 +133,17 @@ use Symfony\Component\EventDispatcher\EventDispatcher;
 
 $dispatcher = new EventDispatcher();
 $dispatcher->addListener(ResponseEvent::class, function (ResponseEvent $event) {
-    $result = $event->getResponse()->result;
+    $result = $event->getResult();
 
     if (!$event->getRequest() instanceof DiscoverRequest || !$result instanceof DiscoverResult) {
         return;
     }
 
-    $event->setResponse(new Response($event->getResponse()->getId(), new DiscoverResult(
+    $event->setResult(new DiscoverResult(
         $result->supportedVersions,
         $result->capabilities,
         'Call search_products to look up products.',
-    )));
+    ));
 });
 
 $server = Server::builder()

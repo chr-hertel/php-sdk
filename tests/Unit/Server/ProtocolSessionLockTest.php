@@ -14,6 +14,7 @@ namespace Mcp\Tests\Unit\Server;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\MessageFactory;
 use Mcp\Schema\Request\PingRequest;
 use Mcp\Server\Exception\SessionLockException;
@@ -31,6 +32,7 @@ use Mcp\Tests\Unit\Fixtures\RecordingTransport;
 use Mcp\Tests\Unit\Server\Session\Fixture\RecordingLogger;
 use Mcp\Tests\Unit\Server\Session\Fixture\RecordingSessionLock;
 use Mcp\Tests\Unit\Server\Session\Fixture\RecordingSessionStore;
+use Mcp\Tests\Unit\Stub\ArrayResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -559,13 +561,13 @@ final class ProtocolSessionLockTest extends TestCase
                 return true;
             }
 
-            public function handle(Request $request, SessionInterface $session): Response
+            public function handle(Request $request, SessionInterface $session): ResultInterface
             {
                 $session->set('before', true);
                 \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
                 $session->set('after', true);
 
-                return new Response($request->getId(), []);
+                return new ArrayResult([]);
             }
         };
 

@@ -30,10 +30,12 @@ use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\MessageInterface;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\Request\PingRequest;
 use Mcp\Schema\RequestMeta;
 use Mcp\Schema\Result\CallToolResult;
+use Mcp\Tests\Unit\Stub\ArrayResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
@@ -681,9 +683,9 @@ final class ProtocolTest extends TestCase
                 return true;
             }
 
-            public function handle(Request $request): Response
+            public function handle(Request $request): ResultInterface
             {
-                return new Response($request->getId(), ['text' => "\xB1"]);
+                return new ArrayResult(['text' => "\xB1"]);
             }
         };
 

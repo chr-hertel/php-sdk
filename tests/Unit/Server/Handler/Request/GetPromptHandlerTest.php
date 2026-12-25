@@ -15,7 +15,6 @@ use Mcp\Schema\Content\PromptMessage;
 use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\Role;
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\GetPromptRequest;
 use Mcp\Schema\Result\GetPromptResult;
 use Mcp\Server\Capability\Registry\PromptReference;
@@ -85,9 +84,7 @@ class GetPromptHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandlePromptGetWithArguments(): void
@@ -127,8 +124,7 @@ class GetPromptHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandlePromptGetWithNullArguments(): void
@@ -160,8 +156,7 @@ class GetPromptHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandlePromptGetWithEmptyArguments(): void
@@ -193,8 +188,7 @@ class GetPromptHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandlePromptGetWithMultipleMessages(): void
@@ -228,8 +222,7 @@ class GetPromptHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandlePromptNotFoundExceptionReturnsError(): void
@@ -251,7 +244,6 @@ class GetPromptHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INVALID_PARAMS, $response->code);
         $this->assertEquals('Prompt not found: "nonexistent_prompt".', $response->message);
     }
@@ -275,7 +267,6 @@ class GetPromptHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INTERNAL_ERROR, $response->code);
         $this->assertEquals('Failed to get prompt', $response->message);
     }
@@ -289,7 +280,6 @@ class GetPromptHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals(Error::INVALID_PARAMS, $response->code);
         $this->assertEquals('Cannot cast value to integer.', $response->message);
     }
@@ -351,8 +341,7 @@ class GetPromptHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandlePromptGetWithSpecialCharacters(): void
@@ -389,8 +378,7 @@ class GetPromptHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandlePromptGetReturnsEmptyMessages(): void
@@ -419,8 +407,7 @@ class GetPromptHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     public function testHandlePromptGetWithLargeNumberOfArguments(): void
@@ -457,8 +444,7 @@ class GetPromptHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($expectedResult, $response->result);
+        $this->assertEquals($expectedResult, $response);
     }
 
     /**

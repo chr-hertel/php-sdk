@@ -19,7 +19,6 @@ use Mcp\Schema\Content\ToolResultContent;
 use Mcp\Schema\Content\ToolUseContent;
 use Mcp\Schema\Enum\Role;
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\CreateMessageRequest;
 use Mcp\Schema\Result\CreateMessageResult;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,7 +26,7 @@ use PHPUnit\Framework\TestCase;
 
 class SamplingRequestHandlerTest extends TestCase
 {
-    public function testHandleReturnsResponseForValidToolFlow(): void
+    public function testHandleReturnsResultForValidToolFlow(): void
     {
         $handler = new SamplingRequestHandler($this->callbackReturningText());
 
@@ -37,10 +36,7 @@ class SamplingRequestHandlerTest extends TestCase
             new SamplingMessage(Role::User, new ToolResultContent('call-1', [new TextContent('18 C')])),
         ]);
 
-        $response = $handler->handle($request);
-
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame($request->getId(), $response->id);
+        $this->assertInstanceOf(CreateMessageResult::class, $handler->handle($request));
     }
 
     /**
@@ -90,7 +86,6 @@ class SamplingRequestHandlerTest extends TestCase
         $this->assertInstanceOf(Error::class, $response);
         $this->assertSame(Error::INVALID_PARAMS, $response->code);
         $this->assertSame($expectedMessage, $response->message);
-        $this->assertSame($request->getId(), $response->id);
         $this->assertFalse($callback->invoked);
     }
 

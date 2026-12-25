@@ -13,7 +13,6 @@ namespace Mcp\Tests\Unit\Server\Handler\Request;
 
 use Mcp\Schema\Completion;
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\CompleteRequest;
 use Mcp\Schema\ResourceTemplate;
 use Mcp\Schema\Result\CompleteResult;
@@ -55,9 +54,7 @@ class CompletionCompleteHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-        $this->assertEquals(new CompleteResult(new Completion([])), $response->result);
+        $this->assertEquals(new CompleteResult(new Completion([])), $response);
     }
 
     public function testReturnsCompletionsForResourceTemplate(): void
@@ -79,8 +76,7 @@ class CompletionCompleteHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals(new CompleteResult(new Completion(['alpha'], 1, false)), $response->result);
+        $this->assertEquals(new CompleteResult(new Completion(['alpha'], 1, false)), $response);
     }
 
     public function testLogsProviderFailureBeforeReturningInternalError(): void

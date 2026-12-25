@@ -32,6 +32,9 @@ One SDK serves several protocol revisions at once, and its public API must not c
 - *The order of parameters does not depend on the schema.* The schema files are sorted by name. The generator keeps the
   order of constructor parameters and enum cases in `src/Schema/.json2php.json`, and adds new ones at the end.
 - *Generated code is committed.* The generator is a development dependency. CI fails if the classes are not up to date.
+- *Handlers do not see the envelope.* They return a result or an error, and the SDK adds the id of the request. This
+  follows SEP-3498, which separates the data from its transport. The schema has no classes for that model yet. The
+  generator stops when messages have no `params` anymore, so we notice when it changes.
 - *Differences between revisions on the wire belong to the codecs* in `Mcp\Server` and `Mcp\Client`, not to the classes.
 
 A weekly workflow opens or updates one pull request with the newest state of the specification. It lists what is

@@ -12,7 +12,6 @@
 namespace Mcp\Tests\Unit\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\UnsubscribeRequest;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Capability\RegistryInterface;
@@ -67,9 +66,7 @@ class ResourceUnsubscribeHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-        $this->assertInstanceOf(EmptyResult::class, $response->result);
+        $this->assertInstanceOf(EmptyResult::class, $response);
     }
 
     /**
@@ -99,7 +96,6 @@ class ResourceUnsubscribeHandlerTest extends TestCase
         $response = $this->handler->handle($request, $this->session);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
         $this->assertEquals($expectedCode, $response->code);
     }
 

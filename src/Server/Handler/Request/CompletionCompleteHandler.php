@@ -14,7 +14,7 @@ namespace Mcp\Server\Handler\Request;
 use Mcp\Schema\Completion;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\PromptReference;
 use Mcp\Schema\Request\CompleteRequest;
 use Mcp\Schema\ResourceTemplateReference;
@@ -51,9 +51,9 @@ final class CompletionCompleteHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<CompleteResult>|Error
+     * @return CompleteResult|Error
      */
-    public function handle(Request $request, SessionInterface $session): Response|Error
+    public function handle(Request $request, SessionInterface $session): ResultInterface|Error
     {
         \assert($request instanceof CompleteRequest);
 
@@ -68,18 +68,18 @@ final class CompletionCompleteHandler implements RequestHandlerInterface
 
             $provider = $providers[$name] ?? null;
             if (null === $provider) {
-                return new Response($request->getId(), new CompleteResult(new Completion([])));
+                return new CompleteResult(new Completion([]));
             }
 
             if (\is_string($provider)) {
                 if (!class_exists($provider)) {
-                    return Error::forInternalError('Invalid completion provider', $request->getId());
+                    return Error::forInternalError('Invalid completion provider');
                 }
                 $provider = $this->container?->has($provider) ? $this->container->get($provider) : new $provider();
             }
 
             if (!$provider instanceof ProviderInterface) {
-                return Error::forInternalError('Invalid completion provider type', $request->getId());
+                return Error::forInternalError('Invalid completion provider type');
             }
 
             $completions = array_values($provider->getCompletions($value));
@@ -87,17 +87,17 @@ final class CompletionCompleteHandler implements RequestHandlerInterface
             $hasMore = $total > 100;
             $paged = \array_slice($completions, 0, 100);
 
-            return new Response($request->getId(), new CompleteResult(new Completion($paged, $total, $hasMore)));
+            return new CompleteResult(new Completion($paged, $total, $hasMore));
         } catch (PromptNotFoundException|ResourceNotFoundException $e) {
             // The reference names something the server does not have, which is
             // a bad parameter rather than a missing resource.
             $this->logger->warning(\sprintf('Completion requested for unknown reference: %s', $e->getMessage()), ['exception' => $e]);
 
-            return Error::forInvalidParams($e->getMessage(), $request->getId());
+            return Error::forInvalidParams($e->getMessage());
         } catch (\Throwable $e) {
             $this->logger->error(\sprintf('Error while handling completion request: %s', $e->getMessage()), ['exception' => $e]);
 
-            return Error::forInternalError('Error while handling completion request', $request->getId());
+            return Error::forInternalError('Error while handling completion request');
         }
     }
 

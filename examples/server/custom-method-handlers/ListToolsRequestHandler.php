@@ -12,7 +12,6 @@
 namespace Mcp\Example\Server\CustomMethodHandlers;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\ListToolsRequest;
 use Mcp\Schema\Result\ListToolsResult;
 use Mcp\Schema\Tool;
@@ -34,13 +33,10 @@ class ListToolsRequestHandler implements RequestHandlerInterface
         return $request instanceof ListToolsRequest;
     }
 
-    /**
-     * @return Response<ListToolsResult>
-     */
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): ListToolsResult
     {
         \assert($request instanceof ListToolsRequest);
 
-        return new Response($request->getId(), new ListToolsResult(array_values($this->toolDefinitions), null));
+        return new ListToolsResult(array_values($this->toolDefinitions), null);
     }
 }

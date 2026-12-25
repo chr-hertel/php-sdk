@@ -26,7 +26,7 @@ use Mcp\Schema\ClientCapabilities;
 use Mcp\Schema\Enum\ElicitAction;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Result\ElicitResult;
 use Mcp\Server\Exception\RuntimeException;
@@ -86,18 +86,18 @@ $acceptElicitation = new class($logger) implements RequestHandlerInterface {
         return $request instanceof ElicitRequest;
     }
 
-    public function handle(Request $request): Response
+    public function handle(Request $request): ResultInterface
     {
         if (!$request instanceof ElicitRequest || null === $request->requestedSchema) {
             $this->logger->info('Received elicitation request without a schema, declining');
 
-            return new Response($request->getId(), new ElicitResult(ElicitAction::Decline));
+            return new ElicitResult(ElicitAction::Decline);
         }
 
         $content = $request->requestedSchema->getDefaults();
         $this->logger->info(sprintf('Received elicitation request, accepting with %d defaults', count($content)));
 
-        return new Response($request->getId(), new ElicitResult(ElicitAction::Accept, $content));
+        return new ElicitResult(ElicitAction::Accept, $content);
     }
 };
 

@@ -585,14 +585,14 @@ final class StatelessProtocol
                 return StatelessResult::error($this->dispatchError($result, $request, $session), 400);
             }
 
-            if (null !== $capabilityError = $this->checkInputRequests($result->result, $meta, $method, $id)) {
+            if (null !== $capabilityError = $this->checkInputRequests($result, $meta, $method, $id)) {
                 return StatelessResult::error($this->dispatchError($capabilityError, $request, $session), 400);
             }
 
-            $response = $this->dispatchResponse($result, $request, $session);
+            $result = $this->dispatchResult($result, $request, $session);
 
             try {
-                return $this->encode($method, $id, $response->result, null === $input);
+                return $this->encode($method, $id, $result, null === $input);
             } catch (\JsonException $e) {
                 return $this->toErrorResult($request, $session, $method, $id, $e);
             }
@@ -630,22 +630,14 @@ final class StatelessProtocol
         return $dispatched;
     }
 
-    /**
-     * @param Response<ResultInterface> $response
-     *
-     * @return Response<ResultInterface>
-     */
-    private function dispatchResponse(Response $response, Request $request, Session $session): Response
+    private function dispatchResult(ResultInterface $result, Request $request, Session $session): ResultInterface
     {
-        /** @var Response<ResultInterface> $response */
-        $response = $this->dispatchEvent(new ResponseEvent($response, $request, $session))->getResponse();
-
-        return $response;
+        return $this->dispatchEvent(new ResponseEvent($result, $request, $session))->getResult();
     }
 
     private function dispatchError(Error $error, Request $request, Session $session, ?\Throwable $throwable = null): Error
     {
-        return $this->dispatchEvent(new ErrorEvent($error, $request, $session, $throwable))->getError();
+        return $this->dispatchEvent(new ErrorEvent($error->withId($request->getId()), $request, $session, $throwable))->getError()->withId($request->getId());
     }
 
     /**
@@ -691,7 +683,7 @@ final class StatelessProtocol
      *
      * @param RequestHandlerInterface<ResultInterface> $handler
      *
-     * @return \Generator<int, Notification, null, Response<ResultInterface>|Error>
+     * @return \Generator<int, Notification, null, ResultInterface|Error>
      */
     private function run(RequestHandlerInterface $handler, Request $request, Session $session, RequestMeta $meta): \Generator
     {
@@ -710,11 +702,11 @@ final class StatelessProtocol
 
                 if (null === $answer = $replay->answer($key, $elicit->mode)) {
                     try {
-                        return new Response($request->getId(), $replay->ask($key, $elicit));
+                        return $replay->ask($key, $elicit);
                     } catch (LogicException $e) {
                         $this->logger->error('A handler asked for input across rounds on a server with no requestState signing key.', ['exception' => $e]);
 
-                        return Error::forInternalError('The server could not carry its own state across a round of input.', $request->getId());
+                        return Error::forInternalError('The server could not carry its own state across a round of input.');
                     }
                 }
 
@@ -732,7 +724,7 @@ final class StatelessProtocol
             $suspended = HandlerFibers::resume($fiber);
         }
 
-        /** @var Response<ResultInterface>|Error $return */
+        /** @var ResultInterface|Error $return */
         $return = $fiber->getReturn();
 
         return $return;
@@ -791,7 +783,7 @@ final class StatelessProtocol
      * The frames of a request-scoped response stream: the notifications the
      * handler emits, then the response that ends it.
      *
-     * @param \Generator<int, Notification, null, Response<ResultInterface>|Error> $run
+     * @param \Generator<int, Notification, null, ResultInterface|Error> $run
      *
      * @return \Generator<mixed>
      */
@@ -813,7 +805,7 @@ final class StatelessProtocol
             return;
         }
 
-        if (!$result instanceof Error && null !== $capabilityError = $this->checkInputRequests($result->result, $meta, $method, $id)) {
+        if (!$result instanceof Error && null !== $capabilityError = $this->checkInputRequests($result, $meta, $method, $id)) {
             $result = $capabilityError;
         }
 
@@ -823,10 +815,10 @@ final class StatelessProtocol
             return;
         }
 
-        $response = $this->dispatchResponse($result, $request, $session);
+        $result = $this->dispatchResult($result, $request, $session);
 
         try {
-            $encoded = StatelessResult::encodeFrame(['jsonrpc' => '2.0', 'id' => $id, 'result' => $this->codec->encodeResult($method, (array) $response->result->jsonSerialize(), $cacheable)]);
+            $encoded = StatelessResult::encodeFrame(['jsonrpc' => '2.0', 'id' => $id, 'result' => $this->codec->encodeResult($method, (array) $result->jsonSerialize(), $cacheable)]);
         } catch (\JsonException $e) {
             yield $this->toErrorResult($request, $session, $method, $id, $e)->message?->jsonSerialize();
 

@@ -14,7 +14,7 @@ namespace Mcp\Tests\Unit\Server\Fiber;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Notification\ToolListChangedNotification;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\RequestMeta;
@@ -181,7 +181,7 @@ final class EventLoopToolCallTest extends TestCase
                     return $request instanceof CallToolRequest;
                 }
 
-                public function handle(Request $request, SessionInterface $session): Response|Error
+                public function handle(Request $request, SessionInterface $session): ResultInterface|Error
                 {
                     $this->loop->await(null);
 

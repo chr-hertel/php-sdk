@@ -16,7 +16,6 @@ use Mcp\Client\Handler\Request\ElicitationCallbackInterface;
 use Mcp\Client\Handler\Request\ElicitationRequestHandler;
 use Mcp\Schema\Enum\ElicitAction;
 use Mcp\Schema\JsonRpc\Error;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Request\PingRequest;
 use Mcp\Schema\Result\ElicitResult;
@@ -56,9 +55,7 @@ class ElicitationRequestHandlerTest extends TestCase
         $request = $this->createElicitRequest();
         $response = $handler->handle($request);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertSame($request->getId(), $response->id);
-        $this->assertSame($result, $response->result);
+        $this->assertSame($result, $response);
     }
 
     public function testHandleReturnsErrorOnElicitationException(): void
@@ -71,7 +68,6 @@ class ElicitationRequestHandlerTest extends TestCase
         $response = $handler->handle($request);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertSame($request->getId(), $response->getId());
         $this->assertSame('user input unavailable', $response->message);
     }
 
@@ -85,7 +81,6 @@ class ElicitationRequestHandlerTest extends TestCase
         $response = $handler->handle($request);
 
         $this->assertInstanceOf(Error::class, $response);
-        $this->assertSame($request->getId(), $response->getId());
         $this->assertSame('Error while processing elicitation', $response->message);
     }
 

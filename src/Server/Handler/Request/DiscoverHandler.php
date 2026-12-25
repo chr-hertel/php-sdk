@@ -13,7 +13,6 @@ namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\DiscoverRequest;
 use Mcp\Schema\Result\DiscoverResult;
 use Mcp\Server\Configuration;
@@ -40,20 +39,14 @@ final class DiscoverHandler implements RequestHandlerInterface
         return $request instanceof DiscoverRequest;
     }
 
-    /**
-     * @return Response<DiscoverResult>
-     */
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): DiscoverResult
     {
         \assert($request instanceof DiscoverRequest);
 
-        return new Response(
-            $request->getId(),
-            new DiscoverResult(
-                array_map(static fn (ProtocolVersion $version): string => $version->value, $this->supportedVersions),
-                $this->configuration->capabilities->withoutTasks(),
-                $this->configuration->instructions,
-            ),
+        return new DiscoverResult(
+            array_map(static fn (ProtocolVersion $version): string => $version->value, $this->supportedVersions),
+            $this->configuration->capabilities->withoutTasks(),
+            $this->configuration->instructions,
         );
     }
 }

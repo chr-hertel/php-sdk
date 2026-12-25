@@ -12,7 +12,6 @@
 namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\ListResourceTemplatesRequest;
 use Mcp\Schema\Result\ListResourceTemplatesResult;
 use Mcp\Server\Capability\RegistryInterface;
@@ -38,19 +37,14 @@ final class ListResourceTemplatesHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<ListResourceTemplatesResult>
-     *
      * @throws InvalidCursorException
      */
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): ListResourceTemplatesResult
     {
         \assert($request instanceof ListResourceTemplatesRequest);
 
         $page = $this->registry->getResourceTemplates($this->pageSize, $request->cursor);
 
-        return new Response(
-            $request->getId(),
-            new ListResourceTemplatesResult(array_values($page->references), $page->nextCursor),
-        );
+        return new ListResourceTemplatesResult(array_values($page->references), $page->nextCursor);
     }
 }

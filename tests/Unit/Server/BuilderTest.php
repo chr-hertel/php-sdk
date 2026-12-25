@@ -18,8 +18,8 @@ use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Exception\InvalidArgumentException as SchemaInvalidArgumentException;
 use Mcp\Schema\Extension\Apps\McpApps;
 use Mcp\Schema\Implementation;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\CallToolRequest;
+use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\ServerCapabilities;
 use Mcp\Schema\Tool;
 use Mcp\Server\Builder;
@@ -576,13 +576,13 @@ final class BuilderTest extends TestCase
 
                 $response = $handler->handle($request, $session);
 
-                if ($response instanceof Response) {
-                    $content = $response->result->content[0] ?? null;
+                if ($response instanceof CallToolResult) {
+                    $content = $response->content[0] ?? null;
 
                     return $content instanceof TextContent ? $content->text : null;
                 }
 
-                $this->fail('Expected Response, got '.$response::class);
+                $this->fail('Expected CallToolResult, got '.$response::class);
             }
         }
 

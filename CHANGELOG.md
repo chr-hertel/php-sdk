@@ -9,6 +9,11 @@ All notable changes to `mcp/sdk` will be documented in this file.
 
 * Publish `Mcp\Schema`, `Mcp\Client` and `Mcp\Server` as the separate packages `mcp/schema`, `mcp/client` and `mcp/server`; `mcp/sdk` still contains all three
 
+* [BC Break] Request handlers of the server and the client return the result instead of a `Response`, and the SDK adds the envelope with the request id (see SEP-3498). `RequestHandlerInterface::handle()` returns `ResultInterface|Error`, so an array is no result anymore.
+  * `return new Response($request->getId(), $result);` => `return $result;`
+  * `return Error::forInvalidParams($message, $request->getId());` => `return Error::forInvalidParams($message);`; an id you still pass is replaced
+* [BC Break] `Request::getId()` and `Request::withId()` are `@internal`. Event listeners use `getRequestId()` of the event.
+
 ### Schema
 
 * Generate the value objects from the schemas of the specification, for all protocol revisions at once (`make schema`). Nothing was removed for being gone from a newer revision, and new constructor parameters come last from now on. What only the unreleased `draft` revision has is tagged `@experimental`.
@@ -54,6 +59,8 @@ All notable changes to `mcp/sdk` will be documented in this file.
 
 ### Server
 
+* [BC Break] `ResponseEvent` holds the result instead of the `Response`: `getResponse()->result` => `getResult()`, `setResponse()` => `setResult()`
+* `RequestEvent::setRequest()` keeps the id of the request, so a listener can set a new one
 * Do not announce the deprecated `ServerCapabilities::$tasks` from protocol revision 2026-07-28 on
 * Answer a request with malformed client capabilities or client info in `_meta` with an error instead of ending the server
 * Cached discovery results of older versions are not used anymore, so the first start after the update discovers again

@@ -43,7 +43,8 @@ rejects first dispatches no event, for example one with an unknown method or a m
 **Properties**:
 
 - `getRequest(): Request` - The incoming request
-- `setRequest(Request $request): void` - Modify the request before processing
+- `setRequest(Request $request): void` - Replace the request before processing. It keeps the ID.
+- `getRequestId(): string|int` - The JSON-RPC ID of the request
 - `getSession(): SessionInterface` - The current session
 - `getMethod(): string` - Convenience method to get the request method
 
@@ -53,9 +54,10 @@ rejects first dispatches no event, for example one with an unknown method or a m
 
 **Properties**:
 
-- `getResponse(): Response` - The response being sent
-- `setResponse(Response $response): void` - Modify the response before sending
+- `getResult(): ResultInterface` - The result being sent
+- `setResult(ResultInterface $result): void` - Replace the result before sending
 - `getRequest(): Request` - The original request
+- `getRequestId(): string|int` - The JSON-RPC ID of the request, e.g. to find the events that belong together
 - `getSession(): SessionInterface` - The current session
 - `getMethod(): string` - Convenience method to get the request method
 
@@ -66,7 +68,8 @@ rejects first dispatches no event, for example one with an unknown method or a m
 **Properties**:
 
 - `getError(): Error` - The error being sent
-- `setError(Error $error): void` - Modify the error before sending
+- `setError(Error $error): void` - Replace the error before sending. The SDK adds the ID of the request.
+- `getRequestId(): string|int` - The JSON-RPC ID of the request
 - `getRequest(): Request` - The original request. Messages that fail to parse are rejected before this event, so a listener never sees them.
 - `getThrowable(): ?\Throwable` - The exception that caused the error (if any)
 - `getSession(): SessionInterface` - The current session
@@ -88,7 +91,8 @@ rejects first dispatches no event, for example one with an unknown method or a m
 
 **Properties**:
 
-- `getRequest(): Request` - The outgoing request (with server-assigned ID)
+- `getRequest(): Request` - The outgoing request
+- `getRequestId(): string|int` - The JSON-RPC ID the server assigned to the request
 - `getSession(): SessionInterface` - The current session
 - `getTimeout(): int` - Maximum time to wait for the client response (seconds)
 - `getMethod(): string` - Convenience method to get the request method

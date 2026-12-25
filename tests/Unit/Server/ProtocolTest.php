@@ -15,6 +15,7 @@ use Mcp\Schema\Enum\LoggingLevel;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
 use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\MessageFactory;
 use Mcp\Schema\Notification\LoggingMessageNotification;
 use Mcp\Schema\Notification\ProgressNotification;
@@ -47,6 +48,7 @@ use Mcp\Tests\Unit\Fixtures\PollingLoopTransport;
 use Mcp\Tests\Unit\Fixtures\RecordingTransport;
 use Mcp\Tests\Unit\Fixtures\ThrowingRequest;
 use Mcp\Tests\Unit\Server\Session\Fixture\InterleavingSessionStore;
+use Mcp\Tests\Unit\Stub\ArrayResult;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -206,7 +208,7 @@ final class ProtocolTest extends TestCase
     {
         $handlerA = $this->createMock(RequestHandlerInterface::class);
         $handlerA->method('supports')->willReturn(true);
-        $handlerA->expects($this->once())->method('handle')->willReturn(new Response(1, ['result' => 'success']));
+        $handlerA->expects($this->once())->method('handle')->willReturn(new ArrayResult(['result' => 'success']));
 
         $handlerB = $this->createMock(RequestHandlerInterface::class);
         $handlerB->method('supports')->willReturn(false);
@@ -607,7 +609,7 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturn(new Response(1, ['status' => 'ok']));
+        $handler->method('handle')->willReturn(new ArrayResult(['status' => 'ok']));
 
         $session = $this->createMock(SessionInterface::class);
         $session->method('getId')->willReturn(Uuid::v4());
@@ -651,10 +653,10 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
 
-            return new Response(1, []);
+            return new ArrayResult([]);
         });
 
         $store = new class extends InMemorySessionStore {
@@ -710,10 +712,10 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
 
-            return new Response(1, []);
+            return new ArrayResult([]);
         });
 
         // Fails once, then recovers: the save at the end of processing goes through.
@@ -766,14 +768,14 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             $session->set('before', true);
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
             $session->set('after', true);
             $session->set('shared.handler', true);
             $session->forget('dropped');
 
-            return new Response($request->getId(), []);
+            return new ArrayResult([]);
         });
 
         $sessionManager = new SessionManager(new InMemorySessionStore(), gcProbability: 0);
@@ -1047,11 +1049,11 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             // Suspend with an outbound, id-less request, as sampling/elicitation handlers do.
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
 
-            return new Response(1, []);
+            return new ArrayResult([]);
         });
 
         $exception = new \RuntimeException('Transport unavailable');
@@ -1196,10 +1198,10 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
 
-            return new Response(1, []);
+            return new ArrayResult([]);
         });
 
         $store = new InterleavingSessionStore();
@@ -1234,11 +1236,11 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             // A timeout of 0 seconds has expired by the first poll.
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 0));
 
-            return new Response($request->getId(), []);
+            return new ArrayResult([]);
         });
 
         $sessionManager = new SessionManager(new InMemorySessionStore());
@@ -1275,13 +1277,13 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             $sessionId = $session->getId()->toRfc4122();
             \Fiber::suspend(3 === $request->getId()
                 ? new NotificationSuspension(new LoggingMessageNotification(LoggingLevel::Info, 'hello'), $sessionId)
                 : new RequestSuspension(new PingRequest(), $sessionId, 5));
 
-            return new Response(1, []);
+            return new ArrayResult([]);
         });
 
         $sessionManager = new SessionManager(new InMemorySessionStore());
@@ -1342,7 +1344,7 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturn(new Response(1, ['status' => 'ok']));
+        $handler->method('handle')->willReturn(new ArrayResult(['status' => 'ok']));
 
         $sessionId = Uuid::v4();
         $session = $this->createMock(SessionInterface::class);
@@ -1383,7 +1385,7 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturn(new Response(1, ['status' => 'ok']));
+        $handler->method('handle')->willReturn(new ArrayResult(['status' => 'ok']));
 
         $sessions = new SessionManager(new InMemorySessionStore(), gcProbability: 0);
         $sessionId = Uuid::v4();
@@ -1504,7 +1506,7 @@ final class ProtocolTest extends TestCase
 
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturn(new Response(1, ['result' => 'success']));
+        $handler->method('handle')->willReturn(new ArrayResult(['result' => 'success']));
 
         $session = $this->createMock(SessionInterface::class);
         $session->method('getId')->willReturn(Uuid::v4());
@@ -1544,21 +1546,7 @@ final class ProtocolTest extends TestCase
             ->method('dispatch')
             ->willReturnCallback(static function ($event) {
                 if ($event instanceof RequestEvent) {
-                    // Simulate a listener modifying the request
-                    $originalRequest = $event->getRequest();
-
-                    // Create a modified CallToolRequest with different name but same ID
-                    $modifiedRequest = CallToolRequest::fromArray([
-                        'jsonrpc' => '2.0',
-                        'id' => $originalRequest->getId(),
-                        'method' => 'tools/call',
-                        'params' => [
-                            'name' => 'modified_tool',
-                            'arguments' => ['modified' => true],
-                        ],
-                    ]);
-
-                    $event->setRequest($modifiedRequest);
+                    $event->setRequest(new CallToolRequest('modified_tool', ['modified' => true]));
                 }
 
                 return $event;
@@ -1571,7 +1559,7 @@ final class ProtocolTest extends TestCase
             ->willReturnCallback(static function ($request) use (&$handlerReceivedRequest) {
                 $handlerReceivedRequest = $request;
 
-                return new Response(1, ['result' => 'success']);
+                return new ArrayResult(['result' => 'success']);
             });
 
         $session = $this->createMock(SessionInterface::class);
@@ -1607,7 +1595,7 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturn(new Response(1, ['result' => 'success']));
+        $handler->method('handle')->willReturn(new ArrayResult(['result' => 'success']));
 
         $session = $this->createMock(SessionInterface::class);
         $session->method('getId')->willReturn(Uuid::v4());
@@ -1650,7 +1638,7 @@ final class ProtocolTest extends TestCase
 
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturn(new Response(1, ['result' => 'success']));
+        $handler->method('handle')->willReturn(new ArrayResult(['result' => 'success']));
 
         $session = $this->createMock(SessionInterface::class);
         $session->method('getId')->willReturn(Uuid::v4());
@@ -1682,7 +1670,51 @@ final class ProtocolTest extends TestCase
         $responseEvent = $capturedEvents[1];
         $this->assertSame($session, $responseEvent->getSession());
         $this->assertSame('ping', $responseEvent->getMethod());
-        $this->assertInstanceOf(Response::class, $responseEvent->getResponse());
+        $this->assertEquals(new ArrayResult(['result' => 'success']), $responseEvent->getResult());
+        $this->assertSame(1, $responseEvent->getRequestId());
+    }
+
+    #[TestDox('the id of the request is added to what a handler returns')]
+    #[DataProvider('provideAnswersWithoutId')]
+    public function testIdOfTheRequestIsAdded(ResultInterface|Error $answer): void
+    {
+        $handler = $this->createMock(RequestHandlerInterface::class);
+        $handler->method('supports')->willReturn(true);
+        $handler->method('handle')->willReturn($answer);
+
+        $session = $this->createMock(SessionInterface::class);
+        $session->method('getId')->willReturn(Uuid::v4());
+        $this->sessionManager->method('createWithId')->willReturn($session);
+        $this->sessionManager->method('exists')->willReturn(true);
+
+        // a listener does not need to know the id either
+        $dispatcher = $this->createMock(EventDispatcherInterface::class);
+        $dispatcher->method('dispatch')->willReturnCallback(static function (object $event): object {
+            if ($event instanceof ErrorEvent) {
+                $event->setError(Error::forServerError('replaced'));
+            }
+
+            return $event;
+        });
+
+        $protocol = new Protocol([$handler], [], MessageFactory::make(), $this->sessionManager, eventDispatcher: $dispatcher);
+        $transport = new RecordingTransport();
+        $protocol->processInput($transport, '{"jsonrpc": "2.0", "method": "ping", "id": "ping-7"}', Uuid::v4());
+
+        $this->assertCount(1, $transport->sent);
+        $sent = json_decode($transport->sent[0]['message'], true);
+        $this->assertSame('ping-7', $sent['id'] ?? null);
+        $this->assertSame($answer instanceof Error ? 'replaced' : null, $sent['error']['message'] ?? null);
+    }
+
+    /**
+     * @return iterable<string, array{ResultInterface|Error}>
+     */
+    public static function provideAnswersWithoutId(): iterable
+    {
+        yield 'result' => [new ArrayResult(['status' => 'ok'])];
+        yield 'error' => [Error::forInternalError('failed')];
+        yield 'error with another id' => [Error::forInternalError('failed', 'other')];
     }
 
     #[TestDox('ResponseEvent modification is used when sending')]
@@ -1693,12 +1725,7 @@ final class ProtocolTest extends TestCase
             ->method('dispatch')
             ->willReturnCallback(static function ($event) {
                 if ($event instanceof ResponseEvent) {
-                    // Simulate a listener modifying the response
-                    $modifiedResponse = new Response(
-                        $event->getResponse()->getId(),
-                        ['result' => 'modified', 'original' => false]
-                    );
-                    $event->setResponse($modifiedResponse);
+                    $event->setResult(new ArrayResult(['result' => 'modified', 'original' => false]));
                 }
 
                 return $event;
@@ -1706,7 +1733,7 @@ final class ProtocolTest extends TestCase
 
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturn(new Response(1, ['result' => 'original']));
+        $handler->method('handle')->willReturn(new ArrayResult(['result' => 'original']));
 
         $session = $this->createMock(SessionInterface::class);
         $session->method('getId')->willReturn(Uuid::v4());
@@ -2380,10 +2407,10 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
 
-            return new Response($request->getId(), []);
+            return new ArrayResult([]);
         });
 
         $sessionManager = new SessionManager(new InMemorySessionStore());
@@ -2451,12 +2478,12 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response|Error {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface|Error {
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
 
             return 2 === $request->getId()
                 ? Error::forInternalError('failed', 2)
-                : new Response($request->getId(), []);
+                : new ArrayResult([]);
         });
 
         $fibers = [];
@@ -2506,12 +2533,12 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             $gateway = (new RequestContext($session, $request))->getClientGateway();
             $gateway->progress(1, 2);
             $gateway->progress(2, 2);
 
-            return new Response($request->getId(), []);
+            return new ArrayResult([]);
         });
 
         // Runs call B right after call A's first write, between the save after
@@ -2568,10 +2595,10 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): ResultInterface {
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
 
-            return new Response($request->getId(), []);
+            return new ArrayResult([]);
         });
 
         $fiber = null;
@@ -2629,7 +2656,7 @@ final class ProtocolTest extends TestCase
         $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session): Error {
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
 
-            return Error::forInvalidParams('bad input', $request->getId());
+            return Error::forInvalidParams('bad input');
         });
 
         $fiber = null;
@@ -2677,7 +2704,7 @@ final class ProtocolTest extends TestCase
 
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session) use ($exception): Response {
+        $handler->method('handle')->willReturnCallback(static function (Request $request, SessionInterface $session) use ($exception): ResultInterface {
             \Fiber::suspend(new RequestSuspension(new PingRequest(), $session->getId()->toRfc4122(), 5));
 
             throw $exception;
@@ -2771,7 +2798,7 @@ final class ProtocolTest extends TestCase
     {
         $handler = $this->createMock(RequestHandlerInterface::class);
         $handler->method('supports')->willReturn(true);
-        $handler->method('handle')->willReturn(new Response(1, ['content' => []]));
+        $handler->method('handle')->willReturn(new ArrayResult(['content' => []]));
 
         $session = $this->createMock(SessionInterface::class);
         $this->sessionManager->method('createWithId')->willReturn($session);

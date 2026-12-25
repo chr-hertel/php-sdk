@@ -12,7 +12,6 @@
 namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\PingRequest;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Session\SessionInterface;
@@ -29,13 +28,10 @@ final class PingHandler implements RequestHandlerInterface
         return $request instanceof PingRequest;
     }
 
-    /**
-     * @return Response<EmptyResult>
-     */
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): EmptyResult
     {
         \assert($request instanceof PingRequest);
 
-        return new Response($request->getId(), new EmptyResult());
+        return new EmptyResult();
     }
 }

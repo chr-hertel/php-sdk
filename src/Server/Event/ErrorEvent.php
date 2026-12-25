@@ -52,6 +52,14 @@ final class ErrorEvent
         return $this->throwable;
     }
 
+    /**
+     * The JSON-RPC id, e.g. to find the events that belong to one request.
+     */
+    public function getRequestId(): string|int
+    {
+        return $this->request->getId();
+    }
+
     public function getSession(): SessionInterface
     {
         return $this->session;

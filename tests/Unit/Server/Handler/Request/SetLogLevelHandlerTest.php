@@ -55,8 +55,7 @@ class SetLogLevelHandlerTest extends TestCase
                 ->with(Protocol::SESSION_LOGGING_LEVEL, $level->value);
 
             $response = $handler->handle($request, $session);
-            $this->assertEquals($request->getId(), $response->id);
-            $this->assertInstanceOf(EmptyResult::class, $response->result);
+            $this->assertInstanceOf(EmptyResult::class, $response);
         }
     }
 

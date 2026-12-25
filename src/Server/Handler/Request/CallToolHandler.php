@@ -15,7 +15,7 @@ use Mcp\Schema\Content\TextContent;
 use Mcp\Schema\Enum\StructuredContent;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\CallToolRequest;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Schema\Result\InputRequiredResult;
@@ -61,9 +61,9 @@ final class CallToolHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<CallToolResult|InputRequiredResult>|Error
+     * @return CallToolResult|InputRequiredResult|Error
      */
-    public function handle(Request $request, SessionInterface $session): Response|Error
+    public function handle(Request $request, SessionInterface $session): ResultInterface|Error
     {
         \assert($request instanceof CallToolRequest);
 
@@ -79,7 +79,7 @@ final class CallToolHandler implements RequestHandlerInterface
 
             // -32601 answers an unknown *method*; tools/call exists, it is the
             // name in its params that does not.
-            return Error::forInvalidParams($e->getMessage(), $request->getId());
+            return Error::forInvalidParams($e->getMessage());
         }
 
         $inputSchema = $reference->tool->inputSchema;
@@ -87,7 +87,7 @@ final class CallToolHandler implements RequestHandlerInterface
         if (!empty($validationErrors)) {
             $summaryMessage = "Invalid parameters for tool '{$toolName}': ".self::summarizeValidationErrors($validationErrors);
 
-            return Error::forInvalidParams($summaryMessage, $request->getId(), ['validation_errors' => $validationErrors]);
+            return Error::forInvalidParams($summaryMessage, data: ['validation_errors' => $validationErrors]);
         }
 
         $this->logger->debug('Executing tool', ['name' => $toolName, 'arguments' => $arguments]);
@@ -102,7 +102,7 @@ final class CallToolHandler implements RequestHandlerInterface
 
             // An ask is a result in its own right, not tool output.
             if ($result instanceof InputRequiredResult) {
-                return new Response($request->getId(), $result);
+                return $result;
             }
 
             $protocolVersion = $context->getProtocolVersion();
@@ -144,7 +144,7 @@ final class CallToolHandler implements RequestHandlerInterface
                 'structured_content' => StructuredContent::Absent === $structuredContent ? null : $structuredContent,
             ]);
 
-            return new Response($request->getId(), $this->validateStructuredContent($reference->tool, $result) ?? $result);
+            return $this->validateStructuredContent($reference->tool, $result) ?? $result;
         } catch (MissingRequiredClientCapabilityException $e) {
             // Not a tool failure — the request was unservable, and the client
             // needs to retry declaring the capability. Rendered as -32021.
@@ -160,12 +160,12 @@ final class CallToolHandler implements RequestHandlerInterface
 
             $errorContent = [new TextContent($e->getMessage())];
 
-            return new Response($request->getId(), CallToolResult::error($errorContent));
+            return CallToolResult::error($errorContent);
         } catch (\Throwable $e) {
             if ($e instanceof RegistryException && $e->isInvalidParams()) {
                 $this->logger->warning('Invalid arguments for tool', ['name' => $toolName, 'exception' => $e]);
 
-                return Error::forInvalidParams($e->getMessage(), $request->getId());
+                return Error::forInvalidParams($e->getMessage());
             }
 
             $this->logger->error('Unhandled error during tool execution', [
@@ -173,7 +173,7 @@ final class CallToolHandler implements RequestHandlerInterface
                 'exception' => $e,
             ]);
 
-            return Error::forInternalError('Error while executing tool', $request->getId());
+            return Error::forInternalError('Error while executing tool');
         }
     }
 

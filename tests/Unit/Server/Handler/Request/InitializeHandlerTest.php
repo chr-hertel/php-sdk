@@ -58,10 +58,10 @@ class InitializeHandlerTest extends TestCase
 
         $response = $handler->handle($request, $session);
 
-        $this->assertInstanceOf(InitializeResult::class, $response->result);
+        $this->assertInstanceOf(InitializeResult::class, $response);
 
         /** @var InitializeResult $result */
-        $result = $response->result;
+        $result = $response;
 
         $this->assertSame(
             $customProtocolVersion->value,
@@ -80,12 +80,11 @@ class InitializeHandlerTest extends TestCase
             $this->createStub(SessionInterface::class),
         );
 
-        \assert($response->result instanceof InitializeResult);
-        $this->assertSame($expected->value, $response->result->protocolVersion);
+        $this->assertSame($expected->value, $response->protocolVersion);
 
         // No row may resolve to a modern revision, whatever the client sent — that
         // era has no `initialize`, so the answer would be unusable for both sides.
-        $this->assertFalse(ProtocolVersion::from($response->result->protocolVersion)->isModern());
+        $this->assertFalse(ProtocolVersion::from($response->protocolVersion)->isModern());
     }
 
     /**
@@ -124,8 +123,7 @@ class InitializeHandlerTest extends TestCase
             $this->createStub(SessionInterface::class),
         );
 
-        \assert($response->result instanceof InitializeResult);
-        $this->assertSame(ProtocolVersion::V2025_06_18->value, $response->result->protocolVersion);
+        $this->assertSame(ProtocolVersion::V2025_06_18->value, $response->protocolVersion);
     }
 
     #[TestDox('a pinned version wins over a different version requested by the client')]
@@ -138,8 +136,7 @@ class InitializeHandlerTest extends TestCase
             $this->createStub(SessionInterface::class),
         );
 
-        \assert($response->result instanceof InitializeResult);
-        $this->assertSame(ProtocolVersion::V2025_03_26->value, $response->result->protocolVersion);
+        $this->assertSame(ProtocolVersion::V2025_03_26->value, $response->protocolVersion);
     }
 
     #[TestDox('stores the negotiated version on the session')]
@@ -171,11 +168,10 @@ class InitializeHandlerTest extends TestCase
             $this->createStub(SessionInterface::class),
         );
 
-        \assert($response->result instanceof InitializeResult);
-        $this->assertEquals(new ServerCapabilities(), $response->result->capabilities);
-        $this->assertEquals(new Implementation('app', 'dev'), $response->result->serverInfo);
-        $this->assertNull($response->result->instructions);
-        $this->assertSame(ProtocolVersion::V2025_06_18->value, $response->result->protocolVersion);
+        $this->assertEquals(new ServerCapabilities(), $response->capabilities);
+        $this->assertEquals(new Implementation('app', 'dev'), $response->serverInfo);
+        $this->assertNull($response->instructions);
+        $this->assertSame(ProtocolVersion::V2025_06_18->value, $response->protocolVersion);
     }
 
     #[TestDox('listChanged is not announced, the handshake era never delivers list changes')]
@@ -195,12 +191,11 @@ class InitializeHandlerTest extends TestCase
             $this->createStub(SessionInterface::class),
         );
 
-        \assert($response->result instanceof InitializeResult);
         $this->assertJsonStringEqualsJsonString((string) json_encode([
             'prompts' => new \stdClass(),
             'resources' => (object) ['subscribe' => true],
             'tools' => new \stdClass(),
-        ]), (string) json_encode($response->result->capabilities));
+        ]), (string) json_encode($response->capabilities));
     }
 
     private function createConfiguration(?ProtocolVersion $protocolVersion = null): Configuration

@@ -25,7 +25,6 @@ use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\Implementation;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\MessageFactory;
 use Mcp\Schema\Notification\PromptListChangedNotification;
 use Mcp\Schema\Notification\ResourceUpdatedNotification;
@@ -2128,7 +2127,7 @@ class StatelessProtocolTest extends TestCase
         $events = [];
         $listener = static function (object $event): void {
             if ($event instanceof ErrorEvent) {
-                $event->setError(Error::forInvalidParams('replaced', $event->getError()->id));
+                $event->setError(Error::forInvalidParams('replaced'));
             }
         };
 
@@ -2218,9 +2217,9 @@ class StatelessProtocolTest extends TestCase
         $events = [];
         $listener = static function (object $event): void {
             if ($event instanceof ResponseEvent && $event->getRequest() instanceof DiscoverRequest) {
-                $result = $event->getResponse()->result;
+                $result = $event->getResult();
                 \assert($result instanceof DiscoverResult);
-                $event->setResponse(new Response($event->getResponse()->getId(), new DiscoverResult($result->supportedVersions, $result->capabilities, 'Changed by a listener.')));
+                $event->setResult(new DiscoverResult($result->supportedVersions, $result->capabilities, 'Changed by a listener.'));
             }
         };
 
@@ -2259,7 +2258,7 @@ class StatelessProtocolTest extends TestCase
      */
     private static function discoverHandler(string $instructions, bool $notify = false): RequestHandlerInterface
     {
-        return new class($instructions, $notify) implements RequestHandlerInterface {
+        return new /** @implements RequestHandlerInterface<DiscoverResult> */ class($instructions, $notify) implements RequestHandlerInterface {
             public function __construct(
                 private readonly string $instructions,
                 private readonly bool $notify,
@@ -2271,21 +2270,18 @@ class StatelessProtocolTest extends TestCase
                 return $request instanceof DiscoverRequest;
             }
 
-            /**
-             * @return Response<DiscoverResult>
-             */
-            public function handle(Request $request, SessionInterface $session): Response
+            public function handle(Request $request, SessionInterface $session): DiscoverResult
             {
                 if ($this->notify) {
                     // Would open a stream for any other method.
                     \Fiber::suspend(new NotificationSuspension(new ToolListChangedNotification(), $session->getId()->toRfc4122()));
                 }
 
-                return new Response($request->getId(), new DiscoverResult(
+                return new DiscoverResult(
                     [ProtocolVersion::V2026_07_28->value],
                     new ServerCapabilities(),
                     $this->instructions,
-                ));
+                );
             }
         };
     }

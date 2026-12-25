@@ -12,7 +12,6 @@
 namespace Mcp\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\SetLevelRequest;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Protocol;
@@ -38,15 +37,12 @@ final class SetLogLevelHandler implements RequestHandlerInterface
         return $request instanceof SetLevelRequest;
     }
 
-    /**
-     * @return Response<EmptyResult>
-     */
-    public function handle(Request $request, SessionInterface $session): Response
+    public function handle(Request $request, SessionInterface $session): EmptyResult
     {
         \assert($request instanceof SetLevelRequest);
 
         $session->set(Protocol::SESSION_LOGGING_LEVEL, $request->level->value);
 
-        return new Response($request->getId(), new EmptyResult());
+        return new EmptyResult();
     }
 }

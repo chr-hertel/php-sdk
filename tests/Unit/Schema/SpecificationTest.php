@@ -12,6 +12,7 @@
 namespace Mcp\Tests\Unit\Schema;
 
 use Hertel\JsonSchemaToPhp\Compiler;
+use Hertel\JsonSchemaToPhp\Schema\Document;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\MessageInterface;
@@ -26,6 +27,7 @@ use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Request\SubscriptionsListenRequest;
 use Mcp\Schema\Result\CallToolResult;
 use Mcp\Server\Wire\Rev2026Codec;
+use Mcp\Tools\Schema\JsonRpcTransformer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -103,6 +105,14 @@ final class SpecificationTest extends TestCase
                 yield basename($file, '.json').' '.$name => [$class, $example];
             }
         }
+    }
+
+    public function testGeneratorStopsAtAnotherStructureOfMessages(): void
+    {
+        $document = new Document(['PingRequest' => ['type' => 'object', 'properties' => ['method' => ['const' => 'ping'], 'payload' => ['type' => 'object']]]]);
+
+        $this->expectExceptionMessage('"PingRequest" has no "params" in the schema.');
+        (new JsonRpcTransformer())->transform($document);
     }
 
     public function testMessagesAreRegistered(): void

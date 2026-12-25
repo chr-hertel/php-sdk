@@ -57,9 +57,9 @@ class Error implements MessageInterface
     public const UNSUPPORTED_PROTOCOL_VERSION = -32022;
 
     /**
-     * @param string|int|null $id      The id of the request this answers. `null` only when it could not be
-     *                                 read — a malformed body, or a notification that was refused — in which
-     *                                 case the member is omitted rather than sent as an id nobody issued.
+     * @param string|int|null $id      The id of the request this answers. Request handlers leave it out, the SDK
+     *                                 adds it. On the wire it is only missing when it could not be read, e.g.
+     *                                 from a malformed body.
      * @param int             $code    the error type that occurred
      * @param string          $message a short description of the error
      * @param mixed|null      $data    additional information about the error
@@ -172,6 +172,14 @@ class Error implements MessageInterface
             'requested' => $requested,
             'supported' => array_values(array_map(static fn (ProtocolVersion $v): string => $v->value, $supported)),
         ]);
+    }
+
+    /**
+     * @internal the SDK adds the id of the request to what a handler returns
+     */
+    final public function withId(string|int|null $id): self
+    {
+        return new self($id, $this->code, $this->message, $this->data);
     }
 
     public function getId(): string|int|null

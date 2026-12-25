@@ -14,7 +14,7 @@ namespace Mcp\Client\Handler\Request;
 use Mcp\Client\Exception\ElicitationException;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\Request\ElicitRequest;
 use Mcp\Schema\Result\ElicitResult;
 use Psr\Log\LoggerInterface;
@@ -45,24 +45,24 @@ class ElicitationRequestHandler implements RequestHandlerInterface
     }
 
     /**
-     * @return Response<ElicitResult>|Error
+     * @return ElicitResult|Error
      */
-    public function handle(Request $request): Response|Error
+    public function handle(Request $request): ResultInterface|Error
     {
         \assert($request instanceof ElicitRequest);
 
         try {
             $result = $this->callback->__invoke($request);
 
-            return new Response($request->getId(), $result);
+            return $result;
         } catch (ElicitationException $e) {
             $this->logger->error('Elicitation failed: '.$e->getMessage(), ['exception' => $e]);
 
-            return Error::forInternalError($e->getMessage(), $request->getId());
+            return Error::forInternalError($e->getMessage());
         } catch (\Throwable $e) {
             $this->logger->error('Unexpected error during elicitation', ['exception' => $e]);
 
-            return Error::forInternalError('Error while processing elicitation', $request->getId());
+            return Error::forInternalError('Error while processing elicitation');
         }
     }
 }

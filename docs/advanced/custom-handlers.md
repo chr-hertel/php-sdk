@@ -45,19 +45,34 @@ Request handlers implement `Mcp\Server\Handler\Request\RequestHandlerInterface`:
 ```php
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Server\Session\SessionInterface;
 
 interface RequestHandlerInterface
 {
     public function supports(Request $request): bool;
 
-    public function handle(Request $request, SessionInterface $session): Response|Error;
+    public function handle(Request $request, SessionInterface $session): ResultInterface|Error;
 }
 ```
 
 - `supports()` decides if the handler should process the incoming request
-- `handle()` **must** return a `Response` (on success) or an `Error` (on failure)
+- `handle()` returns the result or an `Error`
+
+The SDK adds the JSON-RPC envelope and the ID of the request:
+
+```php
+public function handle(Request $request, SessionInterface $session): ResultInterface|Error
+{
+    if (null === $prompt = $this->prompts->find($request->name)) {
+        return Error::forInvalidParams(\sprintf('Prompt "%s" does not exist.', $request->name));
+    }
+
+    return new GetPromptResult($prompt->render($request->arguments));
+}
+```
+
+For a method of your own, write a result class that implements `Mcp\Schema\JsonRpc\ResultInterface`.
 
 ## Notification Handlers
 
@@ -116,7 +131,7 @@ There are two exceptions. The SDK rejects the methods this revision removed (`in
 
 | Handler Type | Interface | Returns | Use Case |
 |-------------|-----------|---------|----------|
-| Request Handler | `RequestHandlerInterface` | `Response\|Error` | Handle requests that need responses (e.g., `tools/list`, `tools/call`) |
+| Request Handler | `RequestHandlerInterface` | `ResultInterface\|Error` | Handle requests that need responses (e.g., `tools/list`, `tools/call`) |
 | Notification Handler | `NotificationHandlerInterface` | `void` | Handle fire-and-forget notifications (e.g., `notifications/initialized`, `notifications/progress`) |
 
 ## Example

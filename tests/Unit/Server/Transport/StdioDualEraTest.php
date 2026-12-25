@@ -15,7 +15,6 @@ use Mcp\Schema\Capability\ToolsCapability;
 use Mcp\Schema\Enum\ProtocolVersion;
 use Mcp\Schema\JsonRpc\Error;
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Notification\ToolListChangedNotification;
 use Mcp\Schema\Request\DiscoverRequest;
 use Mcp\Schema\RequestMeta;
@@ -663,18 +662,15 @@ final class StdioDualEraTest extends TestCase
      */
     private static function discoverHandler(): RequestHandlerInterface
     {
-        return new class implements RequestHandlerInterface {
+        return new /** @implements RequestHandlerInterface<DiscoverResult> */ class implements RequestHandlerInterface {
             public function supports(Request $request): bool
             {
                 return $request instanceof DiscoverRequest;
             }
 
-            /**
-             * @return Response<DiscoverResult>
-             */
-            public function handle(Request $request, SessionInterface $session): Response
+            public function handle(Request $request, SessionInterface $session): DiscoverResult
             {
-                return new Response($request->getId(), new DiscoverResult([ProtocolVersion::V2026_07_28->value], new ServerCapabilities(), 'custom'));
+                return new DiscoverResult([ProtocolVersion::V2026_07_28->value], new ServerCapabilities(), 'custom');
             }
         };
     }

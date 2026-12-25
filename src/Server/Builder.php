@@ -22,6 +22,7 @@ use Mcp\Schema\Extension\AbstractExtension;
 use Mcp\Schema\Extension\ExtensionInterface;
 use Mcp\Schema\Icon;
 use Mcp\Schema\Implementation;
+use Mcp\Schema\JsonRpc\ResultInterface;
 use Mcp\Schema\MessageFactory;
 use Mcp\Schema\Prompt;
 use Mcp\Schema\Request\DiscoverRequest;
@@ -94,7 +95,7 @@ use Psr\SimpleCache\CacheInterface;
  *     modernMessageFactory: MessageFactory,
  *     sessionManager: SessionManagerInterface,
  *     registry: RegistryInterface,
- *     requestHandlers: list<RequestHandlerInterface<mixed>>,
+ *     requestHandlers: list<RequestHandlerInterface<ResultInterface>>,
  *     notificationHandlers: list<NotificationHandlerInterface>,
  * }
  *
@@ -164,7 +165,7 @@ final class Builder
     private ?RequestStateBinderInterface $requestStateBinder = null;
 
     /**
-     * @var array<int, RequestHandlerInterface<mixed>>
+     * @var array<int, RequestHandlerInterface<ResultInterface>>
      */
     private array $requestHandlers = [];
 
@@ -541,7 +542,7 @@ final class Builder
     /**
      * Register a single custom method handler.
      *
-     * @param RequestHandlerInterface<mixed> $handler
+     * @param RequestHandlerInterface<ResultInterface> $handler
      */
     public function addRequestHandler(RequestHandlerInterface $handler): self
     {
@@ -553,7 +554,7 @@ final class Builder
     /**
      * Register multiple custom method handlers.
      *
-     * @param iterable<RequestHandlerInterface<mixed>> $handlers
+     * @param iterable<RequestHandlerInterface<ResultInterface>> $handlers
      */
     public function addRequestHandlers(iterable $handlers): self
     {

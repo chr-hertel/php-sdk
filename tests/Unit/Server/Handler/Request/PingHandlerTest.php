@@ -12,7 +12,6 @@
 namespace Mcp\Tests\Unit\Server\Handler\Request;
 
 use Mcp\Schema\JsonRpc\Request;
-use Mcp\Schema\JsonRpc\Response;
 use Mcp\Schema\Request\PingRequest;
 use Mcp\Schema\Result\EmptyResult;
 use Mcp\Server\Handler\Request\PingHandler;
@@ -43,9 +42,7 @@ class PingHandlerTest extends TestCase
 
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response);
-        $this->assertEquals($request->getId(), $response->id);
-        $this->assertInstanceOf(EmptyResult::class, $response->result);
+        $this->assertInstanceOf(EmptyResult::class, $response);
     }
 
     public function testHandleMultiplePingRequests(): void
@@ -56,12 +53,8 @@ class PingHandlerTest extends TestCase
         $response1 = $this->handler->handle($request1, $this->session);
         $response2 = $this->handler->handle($request2, $this->session);
 
-        $this->assertInstanceOf(Response::class, $response1);
-        $this->assertInstanceOf(Response::class, $response2);
-        $this->assertInstanceOf(EmptyResult::class, $response1->result);
-        $this->assertInstanceOf(EmptyResult::class, $response2->result);
-        $this->assertEquals($request1->getId(), $response1->id);
-        $this->assertEquals($request2->getId(), $response2->id);
+        $this->assertInstanceOf(EmptyResult::class, $response1);
+        $this->assertInstanceOf(EmptyResult::class, $response2);
     }
 
     public function testHandlerHasNoSideEffects(): void
@@ -73,10 +66,9 @@ class PingHandlerTest extends TestCase
         $response2 = $this->handler->handle($request, $this->session);
 
         // Both responses should be identical
-        $this->assertEquals($response1->id, $response2->id);
         $this->assertEquals(
-            \get_class($response1->result),
-            \get_class($response2->result),
+            $response1::class,
+            $response2::class,
         );
     }
 
@@ -85,10 +77,10 @@ class PingHandlerTest extends TestCase
         $request = $this->createPingRequest();
         $response = $this->handler->handle($request, $this->session);
 
-        $this->assertInstanceOf(EmptyResult::class, $response->result);
+        $this->assertInstanceOf(EmptyResult::class, $response);
 
         // Verify EmptyResult serializes to empty object
-        $serialized = json_encode($response->result);
+        $serialized = json_encode($response);
         $this->assertEquals('{}', $serialized);
     }
 
@@ -103,10 +95,9 @@ class PingHandlerTest extends TestCase
         $response2 = $handler2->handle($request, $this->session);
 
         // Both handlers should produce equivalent results
-        $this->assertEquals($response1->id, $response2->id);
         $this->assertEquals(
-            \get_class($response1->result),
-            \get_class($response2->result),
+            $response1::class,
+            $response2::class,
         );
     }
 
@@ -133,9 +124,7 @@ class PingHandlerTest extends TestCase
 
         // All responses should be valid
         foreach ($responses as $i => $response) {
-            $this->assertInstanceOf(Response::class, $response);
-            $this->assertEquals($requests[$i]->getId(), $response->id);
-            $this->assertInstanceOf(EmptyResult::class, $response->result);
+            $this->assertInstanceOf(EmptyResult::class, $response);
         }
     }
 
